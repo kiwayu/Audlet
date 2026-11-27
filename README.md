@@ -35,7 +35,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 
 ## Building
 
-Requires the .NET 9 SDK.
+Requires the .NET 10 SDK.
 
 1. Run `tools\get-bass.ps1` once. It downloads the BASS audio libraries into `lib\bass\`.
 2. `dotnet build`
