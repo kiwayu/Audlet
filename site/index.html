@@ -1,112 +1,88 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Audlet</title>
-  <meta name="description" content="Audlet is a desktop audiobook player for Windows 11. Point it at your folders and it remembers your place in every book.">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#F6F6F4">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Audlet">
-  <meta property="og:description" content="A desktop audiobook player for Windows 11. Point it at your folders and it remembers your place in every book.">
-  <meta property="og:image" content="https://audlet.pages.dev/screenshots/now-playing.png">
-  <meta property="og:url" content="https://audlet.pages.dev/">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="favicon.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Hanken+Grotesk:wght@300;400;500&display=swap">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audlet, a free audiobook player for Windows</title>
+<meta name="description" content="Audlet is a free audiobook player for Windows 11. It plays the audiobook files on your PC and remembers where you stopped in each book.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://audlet.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Audlet">
+<meta property="og:description" content="A free audiobook player for Windows. It plays the audiobooks you keep as files on your PC and remembers where you stopped in each one.">
+<meta property="og:url" content="https://audlet.pages.dev/">
+<meta property="og:image" content="https://audlet.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Audlet’s library window with eight audiobooks and the player bar">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav class="nav" aria-label="Main">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="favicon.png" alt="" width="24" height="24">Audlet</a>
-    <div class="nav-right">
-      <a href="https://github.com/kiwayu/Audlet" rel="noopener">GitHub</a>
-      <a class="btn btn-sm" id="dl-nav" href="https://github.com/kiwayu/Audlet/releases/latest" rel="noopener">Download</a>
-    </div>
-  </div>
-</nav>
-
-<main class="wrap" id="top">
-  <header class="hero">
-    <h1><span class="mark"><img src="favicon.png" alt=""></span>Audlet</h1>
-    <p class="sub">A Windows player for the audiobooks you already own. It keeps your place in every book.</p>
-    <div>
-      <div class="cta">
-        <a class="btn" id="dl" href="https://github.com/kiwayu/Audlet/releases/latest" rel="noopener"><span id="dl-label">Download for Windows</span><span class="ver" id="dl-ver"></span></a>
-        <ul class="meta"><li>Free</li><li>Windows 11</li><li>Nothing else to install</li></ul>
-      </div>
-      <p class="platform-note" id="platform-note" hidden>Audlet runs on Windows. Save the installer for your PC.</p>
-    </div>
-  </header>
-
-  <div class="shot first">
-    <img src="screenshots/now-playing.png" width="1200" height="760" alt="Audlet's Now Playing view: the chapter list on the left, the book cover, title and author, and a control panel with the seek bar, rewind, play and forward buttons" fetchpriority="high">
-  </div>
-
-  <div class="statement" id="about">
-    <p data-words="A folder of audio files is a book. Audlet remembers where you stopped in each one. No account, nothing uploaded."></p>
-  </div>
-
-  <section id="features">
-    <h2>What it does</h2>
-    <div class="list">
-      <div class="row">
-        <h3>Your folders are the library</h3>
-        <p>Drop folders or files onto the window. Rename books, sort them into folders, and fetch a cover and blurb in a click.</p>
-      </div>
-      <div class="row">
-        <h3>Chapters, bookmarks, history</h3>
-        <p>Chapter ticks on the seek bar, notes on bookmarks, and a history that undoes an accidental jump.</p>
-      </div>
-      <div class="row">
-        <h3>Speed, equalizer, sleep timer</h3>
-        <p>Speed from 0.5x to 3x with the voice unchanged, a five-band equalizer, and a sleep timer that fades out and asks where you dozed off.</p>
-      </div>
-      <div class="row">
-        <h3>Part of the desktop</h3>
-        <p>Closing the window keeps the book playing from the tray. Media keys and taskbar controls work, playback pauses when headphones unplug, and ten themes follow Windows light and dark.</p>
-      </div>
-    </div>
-    <div class="shot library">
-      <img src="screenshots/library.png" width="1200" height="760" alt="Audlet's library: a sidebar, book cards with covers and progress bars, and the player bar along the bottom" loading="lazy">
-    </div>
-  </section>
-
-  <section id="download">
-    <div class="dl">
-      <div>
-        <h2>Get Audlet</h2>
-        <p class="lead">One installer for your user account. It tells you when a newer version is out.</p>
-        <a class="btn" id="dl2" href="https://github.com/kiwayu/Audlet/releases/latest" rel="noopener"><span id="dl2-label">Download for Windows</span><span class="ver" id="dl2-ver"></span></a>
-        <br><a class="all" href="https://github.com/kiwayu/Audlet/releases" rel="noopener">All releases on GitHub</a>
-        <p class="sha" id="sha" hidden></p>
-      </div>
-      <ul class="reqs">
-        <li><b>Windows 11, 64-bit</b><span>Windows 10 is not supported.</span></li>
-        <li><b>MP3, M4A, M4B, FLAC, Opus, OGG, WAV, WavPack</b><span>Chapters and covers are read from the files.</span></li>
-        <li><b>SmartScreen may ask once</b><span>The installer is not code-signed yet. Choose "More info", then "Run anyway".</span></li>
+<main>
+  <div class="rail">
+    <h1><img src="icon.png" width="40" height="40" alt="">Audlet</h1>
+    <p class="kind">A free audiobook player for&nbsp;Windows.</p>
+    <p class="lead">It plays the audiobooks you keep as files on your&nbsp;PC and remembers where you stopped in each one.</p>
+    <!-- Release details. For a new release, change the version, file name, size and date in this block, the three github.com links included. -->
+    <div class="get">
+      <a class="download" href="https://github.com/kiwayu/Audlet/releases/download/v1.1.0/Audlet-Setup-1.1.0.exe">Download Audlet 1.1.0</a>
+      <p class="phone">Audlet runs only on Windows PCs. Open this page on a PC to download it.</p>
+      <p class="facts">Audlet-Setup-1.1.0.exe, 55.8&nbsp;MB, <span class="nowrap">released 20 October 2026.</span><br>
+      Windows 11, 64-bit. <span class="nowrap">Not tested on Windows 10.</span></p>
+      <ul class="links">
+        <li><a href="https://github.com/kiwayu/Audlet/blob/main/LICENSE">Free under the MIT licence</a></li>
+        <li><a href="https://github.com/kiwayu/Audlet">Source code</a></li>
+        <li><a href="https://github.com/kiwayu/Audlet/releases/download/v1.1.0/Audlet-Setup-1.1.0.exe.sha256">SHA-256 of the installer</a></li>
+        <li><a href="https://github.com/kiwayu/Audlet/releases/tag/v1.1.0">Release notes</a></li>
       </ul>
     </div>
-  </section>
+    <p class="warn">The installer is not code-signed, so Windows may stop it with a blue window titled <span class="nowrap">“Windows protected your PC”.</span> Choose <b class="nowrap">More info</b>, then <b class="nowrap">Run anyway</b>. <span class="nowrap">It installs</span> for your user account only and does not ask for administrator rights.</p>
+  </div>
 
-  <section id="faq">
-    <h2>Questions</h2>
-    <div class="faq">
-      <details><summary>Where is my progress kept?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></summary><p>In a small folder under your Windows user profile, as plain files. Only two things ever go online: a version check when the app starts, and a book's title and author when you ask it to find a cover. Both can be switched off in Settings.</p></details>
-      <details><summary>Do I need .NET?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></summary><p>No. The installer carries everything it needs.</p></details>
-      <details><summary>Does it play Audible files?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></summary><p>It plays open formats. Protected AAX files are not supported.</p></details>
-    </div>
-  </section>
+  <picture class="window">
+    <source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="img/now-playing-dark-crop.avif 1x, img/now-playing-dark-crop@2x.avif 2x" type="image/avif" width="396" height="560">
+    <source media="(max-width: 40rem)" srcset="img/now-playing-light-crop.avif 1x, img/now-playing-light-crop@2x.avif 2x" type="image/avif" width="396" height="560">
+    <source media="(prefers-color-scheme: dark)" srcset="img/now-playing-dark.avif 1200w, img/now-playing-dark@2x.avif 2400w" sizes="(min-width: 90rem) 1056px, (min-width: 64rem) calc(100vw - 24rem), calc(100vw - 3rem)" type="image/avif">
+    <source srcset="img/now-playing-light.avif 1200w, img/now-playing-light@2x.avif 2400w" sizes="(min-width: 90rem) 1056px, (min-width: 64rem) calc(100vw - 24rem), calc(100vw - 3rem)" type="image/avif">
+    <img src="img/now-playing-light.png" width="1200" height="730" fetchpriority="high" alt="Audlet’s Now Playing view with Dracula by Bram Stoker: the cover, the seek bar at 21:03 in chapter 12 of 27, and the play, rewind and forward buttons.">
+  </picture>
 
-  <footer>
-    <span>© 2026 Audlet</span>
-    <a href="https://github.com/kiwayu/Audlet" rel="noopener">GitHub</a>
-  </footer>
+  <div class="body">
+    <section>
+      <h2>Your audiobooks</h2>
+      <p>Add the folders that hold your audiobooks in Settings, or drop them onto the window. Each folder of audio files becomes one book. A single file is a book too, and a book split into CD1, CD2 and so on stays together.</p>
+      <p>Audlet reads MP3, M4B, M4A, AAC, OGG, Opus, FLAC, WAV, WavPack and WMA files. Chapters come from the chapter marks in M4B and MP3 files. Covers come from the files themselves or from a cover image in the book’s folder.</p>
+      <p>It does not play Audible’s AAX or AA files.</p>
+    </section>
+
+    <section>
+      <h2>Listening</h2>
+      <p>Each book keeps its own place. Audlet saves it every 5 seconds while the book plays, and again when you pause or quit.</p>
+      <p>Speed runs from 0.5× to 3× in steps of 0.05, and the voice keeps its pitch. After a pause of 10 seconds or more, Play goes back 5, 15 or 30 seconds, depending on how long you were away.</p>
+      <p>The sleep timer fades out over its last minute. The next time you press Play, it offers to go back to where the fade began.</p>
+      <p>You can add a note to a bookmark. Media keys and the taskbar buttons control playback, and closing the window leaves the book playing in the tray.</p>
+    </section>
+
+    <section>
+      <h2>Installing</h2>
+      <p>The installer includes the .NET runtime, so there is nothing else to install. There is no version for Mac or phones.</p>
+    </section>
+
+    <section>
+      <h2>Network and data</h2>
+      <p>There is no account and no telemetry.</p>
+      <p>At start, Audlet asks GitHub whether a newer version is out. If you accept the update, it downloads the installer from GitHub and checks its SHA-256 before running it. When you choose Find cover online for a book, it sends the title and author to Audible, Apple Books, Open Library and Google Books. Those are the only times it goes online. You can switch off the update check and the cover search in Settings.</p>
+      <p>Your library, places and settings are plain JSON files in <code>%LocalAppData%\Audlet</code>. Audlet copies them to a backup folder there once a day and keeps the last 7 days. Uninstalling leaves them in place.</p>
+    </section>
+  </div>
 </main>
-<script src="main.js"></script>
+
+<footer>
+  <p>Audio playback uses BASS from Un4seen Developments. Speed control uses BASS_FX, which includes SoundTouch by Olli Parviainen.</p>
+</footer>
 </body>
 </html>
