@@ -72,3 +72,9 @@ Every in-app shortcut can be changed under Settings > Keyboard. The defaults:
 | Ctrl + Alt + Shift + Left / Right | Big rewind / forward from anywhere |
 
 The Windows media keys and the media overlay also control playback.
+
+## Credits
+
+Audio playback uses [BASS](https://www.un4seen.com/) and its add-ons from Un4seen Developments, which are free for non-commercial use. Speed control uses BASS_FX, which includes the [SoundTouch](https://www.surina.net/soundtouch/) library by Olli Parviainen. Tags are read with [Audio Tools Library](https://github.com/Zeugma440/atldotnet).
+
+Audlet itself is released under the MIT licence; see `LICENSE`.
