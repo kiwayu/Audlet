@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Diagnostics;
@@ -12,7 +13,7 @@ public sealed record ChapterRow(Chapter Chapter, int Index, string Length, bool 
 public sealed record TickMark(double Fraction, string Title, double StartSec);
 public sealed record CompanionRow(string Name, string Path);
 
-public sealed partial class NowPlayingViewModel : ObservableObject
+public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
 {
     public MainViewModel Main { get; }
     public PlaybackController Controller => Main.Controller;
@@ -73,18 +74,23 @@ public sealed partial class NowPlayingViewModel : ObservableObject
         var eq = b?.EqBands ?? Settings.DefaultEqBands;
         _eq0 = eq[0]; _eq1 = eq[1]; _eq2 = eq[2]; _eq3 = eq[3]; _eq4 = eq[4];
         _pitch = b?.PitchSemitones ?? 0; _boost = Settings.BoostDb; _skipStart = b?.SkipStartSec ?? 0; _skipEnd = b?.SkipEndSec ?? 0;
-        Controller.PropertyChanged += (o, e) =>
-        {
-            if (e.PropertyName is nameof(PlaybackController.PositionSec) or nameof(PlaybackController.BookPositionSec))
-            { OnPropertyChanged(nameof(ShownPosition)); OnPropertyChanged(nameof(ShownTotal)); if (ShowSubtitles) UpdateSubtitle(); }
-            if (e.PropertyName is nameof(PlaybackController.CurrentBook))
-            { _cues = null; Subtitle = null; OnPropertyChanged(nameof(Companions)); OnPropertyChanged(nameof(HasCompanions)); OnPropertyChanged(nameof(HasSubtitles)); }
-            if (e.PropertyName is nameof(PlaybackController.CurrentChapter) or nameof(PlaybackController.CurrentBook))
-            { RebuildChapters(); RebuildLists(); RebuildTicks(); OnPropertyChanged(nameof(ChapterLabel)); }
-            if (e.PropertyName is nameof(PlaybackController.SleepRemaining) or nameof(PlaybackController.SleepActive))
-                OnPropertyChanged(nameof(SleepLabel));
-        };
+        Controller.PropertyChanged += OnControllerChanged;
         RebuildChapters(); RebuildLists(); RebuildTicks();
+    }
+
+    // MainWindow disposes the view model of the section it leaves; until then the player holds on to it.
+    public void Dispose() => Controller.PropertyChanged -= OnControllerChanged;
+
+    private void OnControllerChanged(object? o, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PlaybackController.PositionSec) or nameof(PlaybackController.BookPositionSec))
+        { OnPropertyChanged(nameof(ShownPosition)); OnPropertyChanged(nameof(ShownTotal)); if (ShowSubtitles) UpdateSubtitle(); }
+        if (e.PropertyName is nameof(PlaybackController.CurrentBook))
+        { _cues = null; Subtitle = null; OnPropertyChanged(nameof(Companions)); OnPropertyChanged(nameof(HasCompanions)); OnPropertyChanged(nameof(HasSubtitles)); }
+        if (e.PropertyName is nameof(PlaybackController.CurrentChapter) or nameof(PlaybackController.CurrentBook))
+        { RebuildChapters(); RebuildLists(); RebuildTicks(); OnPropertyChanged(nameof(ChapterLabel)); }
+        if (e.PropertyName is nameof(PlaybackController.SleepRemaining) or nameof(PlaybackController.SleepActive))
+            OnPropertyChanged(nameof(SleepLabel));
     }
 
     private void RebuildChapters()
