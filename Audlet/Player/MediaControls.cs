@@ -75,7 +75,8 @@ public sealed class MediaControls
             // The thumbnail is looked up only when the cover file changes, and without blocking the UI thread on it.
             var cover = _controller.CurrentBook?.CoverPath;
             key = cover is not null && File.Exists(cover) ? cover + "|" + File.GetLastWriteTimeUtc(cover).Ticks : null;
-            if (key is not null && key != _thumbnail)
+            if (key is null) { _thumbnail = null; u.Thumbnail = null; }   // a book with no cover must not keep the last book's
+            else if (key != _thumbnail)
             {
                 _thumbnail = key;
                 u.Update();   // the text shows before the cover is found, and stays shown if the lookup fails
