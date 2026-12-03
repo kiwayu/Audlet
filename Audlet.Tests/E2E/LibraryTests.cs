@@ -112,5 +112,25 @@ public class LibraryTests
             var next = app.Move(Key.Right);
             Assert.Equal(ControlType.ListItem, next.Current.ControlType);
         }
+
+        // A command from a card's menu rebuilds the cards; keyboard focus comes back to the same book's card.
+        [Fact]
+        public void KeyboardFocusComesBackToTheCardWhoseMenuMarkedIt()
+        {
+            using var app = new AppSession();
+            app.WriteSettings(new { rootFolders = new[] { app.LibraryDir } });
+            app.Launch();
+            app.WaitForName("Project Hail Mary, New");
+            app.Activate();
+            app.TabTo("Dune, New");
+            Assert.Equal("Piranesi, New", app.Move(Key.Right).Current.Name);
+
+            app.Move(Key.F10, ModifierKeys.Shift);   // the card's menu
+            for (var i = 0; i < 12 && app.Focused().Current.Name != "Mark as Finished"; i++) app.Move(Key.Down);
+            Assert.Equal("Mark as Finished", app.Focused().Current.Name);
+            app.Press(Key.Enter);
+
+            app.WaitForFocus("Piranesi, Finished");
+        }
     }
 }

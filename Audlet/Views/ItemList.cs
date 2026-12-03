@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -14,6 +15,49 @@ public sealed class ItemList : ItemsControl
 {
     // A plain list: the usual peer would put each entry inside a data item of its own, named by its container.
     protected override AutomationPeer OnCreateAutomationPeer() => new ListPeer(this);
+
+    // Where keyboard focus last was among the items, kept so it outlives the cards or rows a rebuild destroys.
+    private ListEntry? _entry;
+    private object? _item;
+    private int _index = -1;
+    private bool _byKeyboard, _restoring;
+
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        if (e.NewFocus is not ListEntry entry || ContainerFromElement(entry) is not { } container) return;
+        (_entry, _item, _index) = (entry, ItemContainerGenerator.ItemFromContainer(container), ItemContainerGenerator.IndexFromContainer(container));
+        _byKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+    }
+
+    // A list cleared and filled again (after a card's menu command, a rescan, a chapter change) destroys the focused card
+    // or row. Focus goes to the same item, else the one now in its place, else the one before it; only when the keyboard
+    // brought focus there and acted last, so a search box or a click keeps the focus it has.
+    protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
+    {
+        base.OnItemsChanged(e);
+        if (_restoring || e.Action == NotifyCollectionChangedAction.Add || !_byKeyboard || !HoldsFocus()) return;
+        _restoring = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Restore);
+    }
+
+    // Focus on one of its entries, or on the menu of one (Shift+F10, then a command).
+    private bool HoldsFocus() => Keyboard.FocusedElement is DependencyObject f && (f == _entry || IsAncestorOf(f)
+        || f is MenuItem item && ItemsControlFromItemContainer(item) is ContextMenu { PlacementTarget: { } on } && IsAncestorOf(on));
+
+    private void Restore()
+    {
+        _restoring = false;
+        // A click came between, or focus has a place already: an entry that survived, a box, a button.
+        if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice || Keyboard.FocusedElement is UIElement { IsVisible: true } and not Window) return;
+        var index = Items.IndexOf(_item);
+        if (index < 0) index = Math.Min(_index, Items.Count - 1);
+        if (index < 0) return;
+        UpdateLayout();
+        // A card far out of sight is not made; of those that are, the nearest takes focus.
+        var near = Enumerable.Range(0, Items.Count).Where(i => ItemContainerGenerator.ContainerFromIndex(i) is not null).OrderBy(i => Math.Abs(i - index)).Cast<int?>().FirstOrDefault();
+        if (near is { } i && ItemContainerGenerator.ContainerFromIndex(i) is DependencyObject c && VisualTreeHelper.GetChildrenCount(c) > 0) (VisualTreeHelper.GetChild(c, 0) as UIElement)?.Focus();
+    }
 
     // The focused card stays made while the page scrolls far from it, but its neighbours do not; an arrow brings it back
     // into view first, as a list box does, so the arrow has neighbours to move to.

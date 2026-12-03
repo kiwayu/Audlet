@@ -193,6 +193,14 @@ public sealed class AppSession : IDisposable
         throw new TimeoutException("Tab never reached " + idOrName);
     }
 
+    // Waits until keyboard focus is on the element with this automation id or name, as a key press should leave it.
+    public AutomationElement WaitForFocus(string idOrName)
+    {
+        try { WaitUntil(() => Focused().Current is var f && (f.AutomationId == idOrName || f.Name == idOrName), "focus on " + idOrName); }
+        catch (TimeoutException e) { throw new TimeoutException($"{e.Message}; it is on '{Focused().Current.Name}'"); }
+        return Focused();
+    }
+
     // Polls until what a key press should change has changed; throws, naming the change, when it never comes.
     public static void WaitUntil(Func<bool> done, string change, int timeoutMs = 5000)
     {
