@@ -1,8 +1,12 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Xml;
 using System.Xml.Linq;
+using Audlet.ViewModels;
 
 namespace Audlet.Tests;
 
@@ -47,7 +51,7 @@ public class ScreenReaderNameTests
             foreach (var list in doc.Descendants().Where(e => e.Name == Wpf + "ItemsControl" || e.Name == Wpf + "ListBox" || e.Name == Wpf + "ComboBox"))
             {
                 var template = list.Element(Wpf + (list.Name.LocalName + ".ItemTemplate"))?.Elements().First();
-                if ((template is null && list.Attribute("DisplayMemberPath") is null) || (string?)list.Attribute("IsHitTestVisible") == "False") continue;
+                if (template is null && list.Attribute("DisplayMemberPath") is null) continue;
                 checkedCount++;
                 // An item that is one control is announced by that control, checked above.
                 if (template is not null && Controls.Contains(template.Elements().First(c => !c.Name.LocalName.Contains('.')).Name.LocalName)) continue;
@@ -59,6 +63,23 @@ public class ScreenReaderNameTests
         Assert.True(checkedCount > 100, $"only {checkedCount} controls found under {app}");
         Assert.True(missing.Count == 0, $"{missing.Count} of {checkedCount} have neither text nor a name:\n" + string.Join("\n", missing));
     }
+
+    [Fact]
+    public void TheChapterMarksOnTheSeekBarShowNothingToAScreenReader() => RescanTests.OnUiThread(() =>
+    {
+        var marks = XDocument.Load(Path.Combine(AppFolder(), "Views", "NowPlayingView.xaml")).Descendants().Single(e => (string?)e.Attribute(X + "Name") == "TickHost");
+        var type = marks.Name.Namespace == Wpf ? typeof(ItemsControl).Assembly.GetType("System.Windows.Controls." + marks.Name.LocalName, throwOnError: true)!
+            : typeof(Audlet.Converters.PlayGlyph).Assembly.GetType(Regex.Match(marks.Name.NamespaceName, "^clr-namespace:([^;]+)").Groups[1].Value + "." + marks.Name.LocalName, throwOnError: true)!;
+        var list = (ItemsControl)Activator.CreateInstance(type)!;
+        list.ItemsSource = new[] { new TickMark(0.25, "Two", 2), new TickMark(0.5, "Three", 4) };
+        var view = new UserControl { Content = list };
+        view.Measure(new Size(200, 6));
+        view.Arrange(new Rect(0, 0, 200, 6));
+
+        // Screen readers walk the control and content views; the raw view may keep an empty node, as AccessibilityView Raw does in UWP.
+        Assert.DoesNotContain(UIElementAutomationPeer.CreatePeerForElement(view).GetChildren() ?? [], p => p.IsControlElement() || p.IsContentElement() || p.GetChildren() is { Count: > 0 });
+        return Task.CompletedTask;
+    });
 
     private static bool Named(XElement e, Dictionary<string, XElement> styles)
     {
