@@ -7,6 +7,7 @@ public interface IAudioPlayer : IDisposable
     bool Mono { get; set; }
     bool IsOpen { get; }
     double PositionSec { get; set; }
+    double DurationSec { get; }   // of the open file, as the engine measured it on opening
     double Speed { get; set; }
     int PitchSemitones { get; set; }
     double BoostDb { get; set; }

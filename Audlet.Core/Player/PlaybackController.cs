@@ -18,6 +18,8 @@ public sealed partial class PlaybackController : ObservableObject
     private DateTime? _pausedAtUtc;
     private DateTime _lastSaveUtc;
     private const double SilenceHopSec = 0.2;
+    private const double EarlyEndSlackSec = 5;
+    private (string Path, double PositionSec)? _shortEnd;   // where a file last ended well short of its length
 
     [ObservableProperty] private Book? _currentBook;
     [ObservableProperty] private bool _isPlaying;
@@ -44,7 +46,7 @@ public sealed partial class PlaybackController : ObservableObject
         _store = store;
         _tick = timers(TimeSpan.FromMilliseconds(250));
         _level = timers(TimeSpan.FromMilliseconds(50));
-        _player.Ended += OnFileEnded;
+        _player.Ended += OnPlayerEnded;
         _tick.Tick += (_, _) => Tick();
         _level.Tick += (_, _) => LevelTick();
         _tick.Start();
@@ -311,6 +313,26 @@ public sealed partial class PlaybackController : ObservableObject
     private void AccumulateStats()
     {
         if (IsPlaying && CurrentBook is not null) _listening.Add(CurrentBook, _store.Stats, DateTime.UtcNow);
+    }
+
+    // The engine also ends a file it can no longer read (a drive unplugged, a network drop), so an end with the file gone,
+    // or well short of the length measured on opening, keeps the place instead of moving on or finishing the book. An
+    // engine that overstates a file's length ends it short at the same place each time, so a second end there is its end.
+    private void OnPlayerEnded()
+    {
+        if (CurrentBook is { } book && FileIndex < book.Files.Count)
+        {
+            var (path, at) = (book.Files[FileIndex].Path, _player.PositionSec);
+            var again = _shortEnd is { } last && last.Path == path && Math.Abs(last.PositionSec - at) <= 1;
+            if (!File.Exists(path) || (at < _player.DurationSec - EarlyEndSlackSec && !again))
+            {
+                _shortEnd = (path, at);
+                Pause();
+                ShowToast("Stopped because the rest of this file could not be read. Your place is kept.");
+                return;
+            }
+        }
+        OnFileEnded();
     }
 
     private void OnFileEnded()
