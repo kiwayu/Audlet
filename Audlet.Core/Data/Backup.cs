@@ -77,7 +77,7 @@ public static class Backup
                 if (File.Exists(path)) File.Copy(path, Path.Combine(folder, name), overwrite: true);
             }
         }
-        foreach (var old in Directory.GetDirectories(DailyFolder(root)).OrderByDescending(d => d).Skip(KeepDays))
+        foreach (var (old, _) in DailyCopies(root).OrderByDescending(d => d.Day).Skip(KeepDays).ToList())
             Directory.Delete(old, recursive: true);
     }
 }

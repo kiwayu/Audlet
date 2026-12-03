@@ -77,6 +77,19 @@ public class BackupTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Backup.DailyFolder(root), "2026-10-10", "library.json")));
     }
 
+    // What Restore kept of the data it replaced is the way back from a wrong backup; it is neither pruned nor counted.
+    [Fact]
+    public void TheCopiesRestoreKeepsAreNotPrunedAndDoNotCountTowardsTheSevenDays()
+    {
+        var root = Root("restored");
+        var kept = Path.Combine(Backup.DailyFolder(root), "2026-10-02-before-restore-101500");
+        Directory.CreateDirectory(kept);
+        for (var i = 0; i < 10; i++) Backup.Daily(root, new DateTime(2026, 10, 1).AddDays(i));
+
+        var names = Directory.GetDirectories(Backup.DailyFolder(root)).Select(Path.GetFileName).OrderBy(n => n).ToList();
+        Assert.Equal(["2026-10-02-before-restore-101500", "2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-10"], names);
+    }
+
     [Fact]
     public void DailyAlsoWritesAZipToTheSecondFolder()
     {
