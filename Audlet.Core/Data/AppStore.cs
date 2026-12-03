@@ -26,6 +26,7 @@ public sealed class AppStore
         Library = Read<LibraryFile>("library.json");
         Settings = Read<Settings>("settings.json");
         Stats = Read<StatsFile>("stats.json");
+        Stats.MoveBuddhistYears(DateTime.Today.Year);   // DateTime's year is Gregorian whatever the Windows calendar
     }
 
     public void SaveNow()

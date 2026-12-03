@@ -96,4 +96,29 @@ public class ThaiCalendarTests : IDisposable
         Assert.Equal(10, folders.Count);
         Assert.Equal(10, Directory.GetFiles(second, "*.zip").Length);
     }
+
+    // The days and months 1.2.0 wrote as 2569 count again under 2026, added to any listening already there, and loading
+    // the file again changes nothing more.
+    [Fact]
+    public void ListeningDaysAndMonthsWrittenInTheBuddhistEraMoveToTheirGregorianDates()
+    {
+        File.WriteAllText(Path.Combine(_dir, "stats.json"), """
+            { "months": [ { "month": "2569-12", "listenedSec": 300 }, { "month": "2026-12", "listenedSec": 600 } ],
+              "days": [ { "day": "2569-12-02", "listenedSec": 100 }, { "day": "2569-12-03", "listenedSec": 200 }, { "day": "2026-12-03", "listenedSec": 600 } ] }
+            """);
+        StatsFile? stats = null;
+
+        InThai(() =>
+        {
+            var store = new AppStore(_dir);
+            store.Load();
+            store.SaveNow();
+            var again = new AppStore(_dir);
+            again.Load();
+            stats = again.Stats;
+        });
+
+        Assert.Equal([("2026-12", 900L)], stats!.Months.Select(m => (m.Month, m.ListenedSec)));
+        Assert.Equal([("2026-12-02", 100L), ("2026-12-03", 800L)], stats.Days.Select(d => (d.Day, d.ListenedSec)).Order());
+    }
 }
