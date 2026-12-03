@@ -11,7 +11,7 @@ public interface IShell
     string? PickFile(string? title, string filter);
     string? PickSaveFile(string title, string filter, string fileName);
     (CoverCandidate Pick, bool ApplyDescription)? FindCover(string title, string author);
-    bool Confirm(string text, string caption);   // OK or Cancel, with a warning icon
+    bool Confirm(string text, string caption, bool cancelByDefault = false);   // OK or Cancel, with a warning icon
     void ApplyTheme(string name);
     void Shutdown();
 }

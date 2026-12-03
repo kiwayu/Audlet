@@ -51,4 +51,64 @@ public class LibraryFolderTests : IDisposable
         Assert.False(kept.Missing);
         Assert.Equal((BookState.Started, 0.5), (kept.State, kept.PositionSec));
     }
+
+    // Two books under one library folder, and one under another; the first library folder is the one removed.
+    private async Task<(AppStore Store, MainViewModel Main, string Folder, string Other)> TwoFolders()
+    {
+        var folder = Path.Combine(_dir, "Books");
+        var other = Path.Combine(_dir, "More");
+        AppSession.WriteTone(Path.Combine(folder, "Dune", "01.wav"), 1, 440);
+        AppSession.WriteTone(Path.Combine(folder, "Piranesi", "01.wav"), 1, 500);
+        AppSession.WriteTone(Path.Combine(other, "Emma", "01.wav"), 1, 600);
+        var store = Store();
+        store.Settings.RootFolders.AddRange([folder, other]);
+        var main = Main(store);
+        await main.RescanAsync();
+        return (store, main, folder, other);
+    }
+
+    [Fact]
+    public async Task RemovingAFolderWhoseBooksHaveSavedPlacesAsksFirstAndCancelKeepsEverything()
+    {
+        var (store, main, folder, _) = await TwoFolders();
+        store.Library.Books.Single(b => b.Title == "Dune").PositionSec = 0.5;
+        store.Library.Books.Single(b => b.Title == "Piranesi").Bookmarks.Add(new Bookmark(0, 0.2, "", DateTime.UtcNow));
+        _shell.Confirms = false;
+
+        await new SettingsViewModel(main).RemoveRootCommand.ExecuteAsync(folder);
+
+        Assert.Equal(["Remove this folder? 2 books under it have saved places or bookmarks. They will be removed from the library. The files stay on disk."], _shell.Confirmed);
+        Assert.True(_shell.CancelByDefault);
+        Assert.Contains(folder, store.Settings.RootFolders);
+        Assert.Equal(["Dune", "Emma", "Piranesi"], store.Library.Books.Select(b => b.Title).Order());
+        Assert.Equal(0.5, store.Library.Books.Single(b => b.Title == "Dune").PositionSec);
+    }
+
+    [Fact]
+    public async Task RemovingAFolderAfterSayingOkDropsItsBooksAndLeavesTheFiles()
+    {
+        var (store, main, folder, other) = await TwoFolders();
+        store.Library.Books.Single(b => b.Title == "Dune").PositionSec = 0.5;
+        _shell.Confirms = true;
+
+        await new SettingsViewModel(main).RemoveRootCommand.ExecuteAsync(folder);
+
+        Assert.Equal(["Remove this folder? 1 book under it has a saved place or bookmarks. It will be removed from the library. The files stay on disk."], _shell.Confirmed);
+        Assert.Equal([other], store.Settings.RootFolders);
+        Assert.Equal(["Emma"], store.Library.Books.Select(b => b.Title));
+        Assert.True(File.Exists(Path.Combine(folder, "Dune", "01.wav")));
+    }
+
+    [Fact]
+    public async Task RemovingAFolderWhoseBooksHaveNoSavedStateAsksNothing()
+    {
+        var (store, main, folder, other) = await TwoFolders();
+        store.Library.Books.Single(b => b.Title == "Emma").PositionSec = 0.5;   // under the folder that stays
+
+        await new SettingsViewModel(main).RemoveRootCommand.ExecuteAsync(folder);
+
+        Assert.Empty(_shell.Confirmed);
+        Assert.Equal([other], store.Settings.RootFolders);
+        Assert.Equal(["Emma"], store.Library.Books.Select(b => b.Title));
+    }
 }

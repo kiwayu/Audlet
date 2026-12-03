@@ -36,7 +36,7 @@ public class PlayerBarCoverTests : IDisposable
         public string? PickFolder(string title, string? initialDirectory = null) => throw new NotSupportedException();
         public string? PickSaveFile(string title, string filter, string fileName) => throw new NotSupportedException();
         public (CoverCandidate Pick, bool ApplyDescription)? FindCover(string title, string author) => throw new NotSupportedException();
-        public bool Confirm(string text, string caption) => throw new NotSupportedException();
+        public bool Confirm(string text, string caption, bool cancelByDefault = false) => throw new NotSupportedException();
         public void ApplyTheme(string name) => throw new NotSupportedException();
         public void Shutdown() => throw new NotSupportedException();
     }

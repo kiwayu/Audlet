@@ -48,6 +48,10 @@ public sealed class Book
     public double TotalDurationSec => Files.Sum(f => f.DurationSec);
     public double BookPositionSec => Files.Take(FileIndex).Sum(f => f.DurationSec) + PositionSec;
 
+    // What the listener would lose with the book. A method, so it is not written to library.json.
+    public bool HasState() =>
+        State != BookState.New || FileIndex > 0 || PositionSec > 0 || ListenedSec > 0 || Bookmarks.Count > 0 || History.Count > 0 || Characters.Count > 0;
+
     // A replaced cover keeps its path. WPF bindings to CoverPath listen to the event of this name and read the file again.
     public event EventHandler? CoverPathChanged;
     public void CoverReplaced() => CoverPathChanged?.Invoke(this, EventArgs.Empty);

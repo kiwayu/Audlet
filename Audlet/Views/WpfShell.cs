@@ -36,8 +36,8 @@ public sealed class WpfShell : IShell
         return dlg.ShowDialog() == true && dlg.Chosen is { } pick ? (pick, dlg.ApplyDescription) : null;
     }
 
-    public bool Confirm(string text, string caption) =>
-        MessageBox.Show(text, caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
+    public bool Confirm(string text, string caption, bool cancelByDefault = false) =>
+        MessageBox.Show(text, caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning, cancelByDefault ? MessageBoxResult.Cancel : MessageBoxResult.OK) == MessageBoxResult.OK;
 
     public void ApplyTheme(string name) => ThemeService.Apply(name);
 

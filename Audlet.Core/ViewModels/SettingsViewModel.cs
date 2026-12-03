@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Diagnostics;
 using Audlet.Data;
+using Audlet.Library;
 using Audlet.Models;
 using Audlet.Views;
 
@@ -83,7 +84,23 @@ public sealed partial class SettingsViewModel : ObservableObject
         await _main.RescanAsync();
     }
 
-    [RelayCommand] private async Task RemoveRoot(string folder) { S.RootFolders.Remove(folder); RootFolders.Remove(folder); await _main.RescanAsync(); }
+    // The folder's books leave the library with it, once the listener agrees when any of them has a saved place.
+    [RelayCommand]
+    private async Task RemoveRoot(string folder)
+    {
+        var others = S.RootFolders.Where(r => r != folder).ToList();
+        var leaving = _main.Store.Library.Books.Where(b => LibraryMerger.IsUnder(b.Id, folder) && !others.Any(r => LibraryMerger.IsUnder(b.Id, r))
+            && !S.LooseFiles.Contains(b.Id, StringComparer.OrdinalIgnoreCase)).ToList();
+        var withState = leaving.Count(b => b.HasState());
+        var text = withState == 1
+            ? "Remove this folder? 1 book under it has a saved place or bookmarks. It will be removed from the library. The files stay on disk."
+            : "Remove this folder? " + withState + " books under it have saved places or bookmarks. They will be removed from the library. The files stay on disk.";
+        if (withState > 0 && !_main.Shell.Confirm(text, "Remove folder", cancelByDefault: true)) return;
+        S.RootFolders.Remove(folder); RootFolders.Remove(folder);
+        _main.Store.Library.Books.RemoveAll(leaving.Contains);
+        await _main.RescanAsync();
+    }
+
     [RelayCommand] private async Task RemoveLoose(string file) { S.LooseFiles.Remove(file); LooseFiles.Remove(file); await _main.RescanAsync(); }
     [RelayCommand] private async Task Rescan() => await _main.RescanAsync();
 
