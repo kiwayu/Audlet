@@ -101,7 +101,18 @@ public sealed class AppStore
     {
         var path = Path.Combine(_folder, name);
         var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json.Options));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(value, Json.Options);
+        // On the disk before it takes the file's place, so a power cut leaves the old file or the new one, never a hole.
+        using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            stream.Write(bytes);
+            stream.Flush(flushToDisk: true);
+        }
+        // The file replaced stays as .bak, the first copy Load turns to when the file is damaged. When that fails (a .bak
+        // held open by another program, or a swap stopped half way) the new file still takes its place; when that fails
+        // too, the save throws and the next one tries again.
+        try { if (File.Exists(path)) { File.Replace(tmp, path, path + ".bak"); return; } }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         File.Move(tmp, path, overwrite: true);
     }
 }

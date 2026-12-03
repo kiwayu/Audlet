@@ -39,6 +39,24 @@ public class AppStoreTests : IDisposable
         Assert.Equal(5, again.Stats.Months.Single().ListenedSec);
     }
 
+    private string[] Titles(string file) =>
+        System.Text.Json.JsonSerializer.Deserialize<LibraryFile>(File.ReadAllText(Path.Combine(_dir, file)), Json.Options)!.Books.Select(b => b.Title).ToArray();
+
+    [Fact]
+    public void EachSaveKeepsTheFileItReplacesAsBak()
+    {
+        var store = new AppStore(_dir);
+        store.Load();
+        store.Library.Books.Add(new Book { Id = @"C:\b\one", Title = "One" });
+        store.SaveNow();
+        store.Library.Books.Add(new Book { Id = @"C:\b\two", Title = "Two" });
+        store.SaveNow();
+
+        Assert.Equal(["One", "Two"], Titles("library.json"));
+        Assert.Equal(["One"], Titles("library.json.bak"));
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
+    }
+
     [Fact]
     public void CorruptFileIsRenamedAndDefaultsUsed()
     {
@@ -106,5 +124,52 @@ public class AppStoreTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_dir, "settings.json")));
         await Task.Delay(400);
         Assert.True(File.Exists(Path.Combine(_dir, "settings.json")));
+        store.SaveNow();   // waits for a write still under way, so the folder can be deleted
+    }
+
+    // The first run has no file yet to keep a copy of.
+    [Fact]
+    public void TheFirstSaveWritesTheFileAndNoCopy()
+    {
+        var store = new AppStore(_dir);
+        store.Load();
+        store.Library.Books.Add(new Book { Id = @"C:\b\one", Title = "One" });
+        store.SaveNow();
+
+        Assert.Equal(["One"], Titles("library.json"));
+        Assert.False(File.Exists(Path.Combine(_dir, "library.json.bak")));
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
+    }
+
+    // Another program, such as a sync client or a virus scanner, can hold the copy open.
+    [Fact]
+    public void ASaveStillLandsWhenTheCopyCannotBeKept()
+    {
+        var store = new AppStore(_dir);
+        store.Load();
+        store.Library.Books.Add(new Book { Id = @"C:\b\one", Title = "One" });
+        store.SaveNow();
+        store.SaveNow();
+        store.Library.Books.Add(new Book { Id = @"C:\b\two", Title = "Two" });
+
+        using (new FileStream(Path.Combine(_dir, "library.json.bak"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            store.SaveNow();
+
+        Assert.Equal(["One", "Two"], Titles("library.json"));
+    }
+
+    [Fact]
+    public void ASaveThatCannotWriteTheFileFailsAloudAndTheNextSaveWritesIt()
+    {
+        var store = new AppStore(_dir);
+        store.Load();
+        store.SaveNow();
+        store.Library.Books.Add(new Book { Id = @"C:\b\one", Title = "One" });
+
+        using (new FileStream(Path.Combine(_dir, "library.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(store.SaveNow);
+        store.SaveNow();
+
+        Assert.Equal(["One"], Titles("library.json"));
     }
 }
