@@ -72,6 +72,17 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     [RelayCommand] private void AddToQueue(Book b) { if (!_main.Store.Settings.Queue.Contains(b.Id)) _main.Store.Settings.Queue.Add(b.Id); _main.Store.SaveSoon(); _main.ShowToast("Added to queue"); Refresh(); }
     [RelayCommand] private void RemoveFromQueue(Book b) { _main.Store.Settings.Queue.Remove(b.Id); _main.Store.SaveSoon(); Refresh(); }
     [RelayCommand] private void OpenFolder(Book b) => Process.Start("explorer.exe", Directory.Exists(b.Id) ? b.Id : Path.GetDirectoryName(b.Id)!);
+
+    // A rescan keeps a missing book that has a saved place; only this takes it out. Its card shows the command only then.
+    [RelayCommand]
+    private void RemoveFromLibrary(Book b)
+    {
+        if (!_main.Shell.Confirm("Remove this book from the library? Its saved place and bookmarks will be removed. The files stay on disk.", "Remove from library", cancelByDefault: true)) return;
+        _main.Store.Library.Books.Remove(b);
+        _main.Store.Settings.Queue.RemoveAll(id => id.Equals(b.Id, StringComparison.OrdinalIgnoreCase));
+        _main.Store.SaveSoon();
+        Refresh();
+    }
     [RelayCommand] private async Task Rescan() => await _main.RescanAsync();
 
     private string? RootOf(string id) =>

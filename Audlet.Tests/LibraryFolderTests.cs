@@ -137,6 +137,33 @@ public class LibraryFolderTests : IDisposable
         Assert.False(dune.Missing);
     }
 
+    // A book kept as missing for its saved place, here one whose folder lies outside every library folder, leaves only when asked.
+    [Fact]
+    public void RemovingAMissingBookFromTheLibraryAsksFirstAndTakesItOutOfTheQueueButLeavesItsFiles()
+    {
+        var store = Store();
+        var folder = Path.Combine(_dir, "Elsewhere", "Emma");
+        AppSession.WriteTone(Path.Combine(folder, "01.wav"), 1, 600);
+        var emma = new Book { Id = folder, Title = "Emma", Missing = true, PositionSec = 0.5, Files = [new AudioFile(Path.Combine(folder, "01.wav"), 1, "01")] };
+        store.Library.Books.Add(emma);
+        store.Settings.Queue.Add(folder);
+        var library = new LibraryViewModel(Main(store), Section.Library);
+
+        _shell.Confirms = false;
+        library.RemoveFromLibraryCommand.Execute(emma);
+        Assert.Equal(["Emma"], library.Books.Select(b => b.Title));
+
+        _shell.Confirms = true;
+        library.RemoveFromLibraryCommand.Execute(emma);
+
+        Assert.Equal(["Remove this book from the library? Its saved place and bookmarks will be removed. The files stay on disk."], _shell.Confirmed.Distinct());
+        Assert.True(_shell.CancelByDefault);
+        Assert.Empty(library.Books);
+        Assert.Empty(store.Library.Books);
+        Assert.Empty(store.Settings.Queue);
+        Assert.True(File.Exists(Path.Combine(folder, "01.wav")));
+    }
+
     [Fact]
     public void SettingACoverFromAFileThatIsNotAnImageSaysSoAndKeepsTheCover()
     {

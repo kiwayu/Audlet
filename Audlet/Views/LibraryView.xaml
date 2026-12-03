@@ -12,6 +12,7 @@
         <c:PositiveToVisibility x:Key="Started" />
         <c:PercentText x:Key="PercentText" />
         <c:SortName x:Key="SortName" />
+        <c:BoolToVisibility x:Key="Vis" />
         <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource GlassPanel}">
             <Setter Property="Width" Value="184" /><Setter Property="Margin" Value="0,0,16,16" /><Setter Property="Padding" Value="12" /><Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
@@ -32,6 +33,9 @@
             <MenuItem Header="Find cover online..." Command="{Binding PlacementTarget.Tag.FindCoverCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
             <MenuItem Header="Set cover from file" Command="{Binding PlacementTarget.Tag.SetCoverCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
             <MenuItem Header="Open folder" Command="{Binding PlacementTarget.Tag.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <!-- Only a missing book offers this: a rescan keeps it while it has a saved place. -->
+            <MenuItem Header="Remove from library" Command="{Binding PlacementTarget.Tag.RemoveFromLibraryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      Visibility="{Binding PlacementTarget.DataContext.Missing, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource Vis}}" />
         </ContextMenu>
     </UserControl.Resources>
     <DockPanel>
