@@ -30,6 +30,25 @@ public class GlassStyleTests
         return pixel[3];
     }
 
+    // The ring drawn inside a focused library card keeps to the card's rounded corners: the centre line of its stroke,
+    // inset by the ring's margin and half its stroke, rounds by the card's radius less that inset.
+    [Fact]
+    public void TheFocusRingOfALibraryCardFollowsTheCardsCorners() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var book = new Audlet.Models.Book { Id = app.Folder("Dune"), Title = "Dune" };
+        app.Store.Library.Books.Add(book);
+        var view = new Audlet.Views.LibraryView { DataContext = new Audlet.ViewModels.LibraryViewModel(app.Main, Audlet.ViewModels.Section.Library) };
+        AppThread.Layout(view, 1100, 700);
+
+        var card = AppThread.Descendants(view).OfType<Border>().Single(b => b.Focusable && b.DataContext == book);
+        var template = (ControlTemplate)card.FocusVisualStyle.Setters.OfType<Setter>().Single(s => s.Property == Control.TemplateProperty).Value;
+        var ring = (System.Windows.Shapes.Rectangle)template.LoadContent();
+        var inset = ring.Margin.Left + ring.StrokeThickness / 2;
+        Assert.Equal((card.CornerRadius.TopLeft - inset, card.CornerRadius.TopLeft - inset), (ring.RadiusX, ring.RadiusY));
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public void ThePressedAccentButtonDrawsItsFillAt85Percent() => RescanTests.OnUiThread(() =>
     {

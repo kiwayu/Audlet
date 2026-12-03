@@ -14,9 +14,13 @@
         <c:SortName x:Key="SortName" />
         <c:BoolToVisibility x:Key="Vis" />
         <c:CardName x:Key="CardName" />
+        <!-- GlassFocusInset with the card's corners: its stroke runs 2 px inside the card's 16 px rounding, so 14 px. -->
+        <Style x:Key="CardFocus">
+            <Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="1" StrokeThickness="2" Stroke="{DynamicResource GlassTextBrush}" RadiusX="14" RadiusY="14" /></ControlTemplate></Setter.Value></Setter>
+        </Style>
         <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource GlassPanel}">
             <Setter Property="Width" Value="184" /><Setter Property="Margin" Value="0,0,16,16" /><Setter Property="Padding" Value="12" /><Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
+            <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource CardFocus}" />
             <Style.Triggers><DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger></Style.Triggers>
         </Style>
         <!-- One menu for every card: it reads the book from the card it opens on. -->
