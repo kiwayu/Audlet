@@ -110,7 +110,7 @@
             </StackPanel>
         </Border>
         <!-- Wake prompt after the sleep timer faded the book out -->
-        <Grid Visibility="{Binding Controller.DozePromptVisible, Converter={StaticResource Vis}}">
+        <Grid Visibility="{Binding Controller.DozePromptVisible, Converter={StaticResource Vis}}" KeyboardNavigation.TabNavigation="Cycle">
             <Rectangle Fill="{DynamicResource ScrimBrush}" />
             <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{StaticResource GlassRadius}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
             <Border Style="{StaticResource GlassPanel}" Padding="20,16">
@@ -119,7 +119,7 @@
                 <TextBlock Margin="0,6,0,14" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Text="The sleep timer faded the book out. You can jump back to where the fade began, or keep going from here." />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Style="{StaticResource GlassButton}" Content="Keep going" Click="DozeKeep_Click" Margin="0,0,8,0" />
-                    <Button AutomationProperties.AutomationId="DozeRewind" Style="{StaticResource AccentButton}" Content="Rewind" Click="DozeRewind_Click" />
+                    <Button AutomationProperties.AutomationId="DozeRewind" IsVisibleChanged="DozeRewind_IsVisibleChanged" Style="{StaticResource AccentButton}" Content="Rewind" Click="DozeRewind_Click" />
                 </StackPanel>
             </StackPanel>
             </Border>

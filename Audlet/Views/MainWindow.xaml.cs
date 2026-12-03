@@ -173,6 +173,15 @@ public partial class MainWindow : Window
 
     private void Speed_Click(object s, RoutedEventArgs e) { Vm.Controller.CycleSpeed(); e.Handled = true; }
     private void DozeKeep_Click(object s, RoutedEventArgs e) => Vm.Controller.ClearDoze();
+
+    // The doze prompt takes focus while it shows and gives it back when it goes. On the button itself: the prompt
+    // becomes visible before its buttons do, and a button not yet visible takes no focus.
+    private IInputElement? _beforeDoze;
+    private void DozeRewind_IsVisibleChanged(object s, DependencyPropertyChangedEventArgs e)
+    {
+        if ((bool)e.NewValue) { _beforeDoze = Keyboard.FocusedElement; ((UIElement)s).Focus(); }
+        else if (_beforeDoze is UIElement { IsVisible: true } back) back.Focus();
+    }
     private void DozeRewind_Click(object s, RoutedEventArgs e) => Vm.Controller.RewindToDoze();
 
     private void Minimize_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
