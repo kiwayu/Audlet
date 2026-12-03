@@ -95,6 +95,42 @@ public class AppStoreTests : IDisposable
         Assert.Equal(["Newer"], store.Library.Books.Select(b => b.Title));
     }
 
+    private string? ToastAtStart()
+    {
+        var store = new AppStore(_dir) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        using var player = new Audlet.Audio.BassPlayer();
+        var main = new Audlet.ViewModels.MainViewModel(store, new Audlet.Player.PlaybackController(player, store, Audlet.Views.UiTimer.Every),
+            new Audlet.Library.CoverCache(Path.Combine(_dir, "covers"), new Audlet.Views.WpfCoverCodec()), new FakeShell());
+        return main.Toast;
+    }
+
+    [Fact]
+    public void TheListenerIsToldWhenTheLibraryWasRestoredFromACopy()
+    {
+        WriteLibrary("library.json.bak", "One");
+        File.SetLastWriteTime(Path.Combine(_dir, "library.json.bak"), new DateTime(2026, 12, 2, 21, 30, 0));
+        File.WriteAllBytes(Path.Combine(_dir, "library.json"), new byte[4096]);
+
+        Assert.Equal("The library file was damaged. Audlet restored the copy from 2 December.", ToastAtStart());
+    }
+
+    [Fact]
+    public void TheListenerIsToldWhenNoCopyOfADamagedFileCouldBeRead()
+    {
+        File.WriteAllText(Path.Combine(_dir, "stats.json"), "{ not json");
+
+        Assert.Equal("The statistics file was damaged and no copy could be read, so Audlet started without it.", ToastAtStart());
+    }
+
+    [Fact]
+    public void NothingIsSaidWhenTheFilesAreSound()
+    {
+        WriteLibrary("library.json", "One");
+
+        Assert.Null(ToastAtStart());
+    }
+
     [Fact]
     public void AnEarlierDamagedFileIsKeptWhenAnotherOneIsSetAside()
     {
@@ -248,5 +284,14 @@ public class AppStoreTests : IDisposable
         store.Load();
 
         Assert.Equal(["One", "Two"], store.Library.Books.Select(b => b.Title));
+    }
+
+    [Fact]
+    public void TheListenerIsToldWhenAMissingLibraryWasRestoredFromACopy()
+    {
+        WriteLibrary("library.json.bak", "One");
+        File.SetLastWriteTime(Path.Combine(_dir, "library.json.bak"), new DateTime(2026, 12, 2, 21, 30, 0));
+
+        Assert.Equal("The library file was missing. Audlet restored the copy from 2 December.", ToastAtStart());
     }
 }

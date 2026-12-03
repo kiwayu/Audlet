@@ -36,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
         Store = store; Controller = controller; Covers = covers; Shell = shell;
         FirstRun = store.Settings.RootFolders.Count == 0 && store.Settings.LooseFiles.Count == 0;
         controller.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlaybackController.Toast) && controller.Toast is { } t) ShowToast(t); };
+        if (store.LoadNotice is { } notice) ShowToast(notice);
     }
 
     public async Task CheckForUpdatesAsync()

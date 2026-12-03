@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Audlet.Models;
 
@@ -16,10 +17,12 @@ public sealed class AppStore
     public LibraryFile Library { get; private set; } = new();
     public Settings Settings { get; private set; } = new();
     public StatsFile Stats { get; private set; } = new();
+    public string? LoadNotice { get; private set; }   // what the listener is told when Load fell back to a copy
 
     public void Load()
     {
         Directory.CreateDirectory(_folder);
+        LoadNotice = null;
         Library = Read<LibraryFile>("library.json");
         Settings = Read<Settings>("settings.json");
         Stats = Read<StatsFile>("stats.json");
@@ -100,6 +103,12 @@ public sealed class AppStore
         for (var n = 2; File.Exists(bad); n++) bad = path + ".bad" + n;
         if (!missing) File.Move(path, bad);
         if (restored is not null) File.Copy(from, path);   // so a crash before the next save still starts from the copy
+        var what = name switch { "library.json" => "library", "settings.json" => "settings", _ => "statistics" };
+        var was = "The " + what + " file was " + (missing ? "missing" : "damaged");
+        var notice = restored is not null
+            ? was + ". Audlet restored the copy from " + File.GetLastWriteTime(from).ToString("d MMMM", CultureInfo.InvariantCulture) + "."
+            : was + " and no copy could be read, so Audlet started without it.";
+        LoadNotice = LoadNotice is null ? notice : LoadNotice + " " + notice;
         return restored ?? new T();
     }
 
