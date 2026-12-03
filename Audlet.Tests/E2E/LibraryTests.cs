@@ -133,6 +133,35 @@ public class LibraryTests
             Assert.Equal(last, app.Move(Key.Tab).Current.Name);
         }
 
+        // A book opened from the keyboard puts focus on Play, and the Enter that opened it, still held, presses nothing
+        // more, so the book plays on; one opened with a click leaves focus where the click left it.
+        [Fact]
+        public void ABookOpenedFromTheKeyboardPutsFocusOnPlay()
+        {
+            using var app = new AppSession();
+            app.WriteSettings(new { rootFolders = new[] { app.LibraryDir } });
+            app.Launch();
+            app.WaitForName("Project Hail Mary, New");
+            app.Activate();
+            app.TabTo("Dune, New");
+
+            app.Hold(Key.Enter, () =>
+            {
+                Assert.Equal("Dune", app.WaitForText("BookTitle", t => t == "Dune"));
+                app.WaitForFocus("Play");
+                app.WaitForText("Play", t => t == "Pause");   // playing
+            });
+            AppSession.Holds(() => app.Text("Play") == "Pause", "Dune playing on through the repeats of a held Enter");
+            app.Invoke("Play");   // pause
+
+            app.Press(Key.Escape);
+            app.WaitForText("Heading", t => t == "Library");
+            app.Click(app.WaitForName("Piranesi, New"));
+            Assert.Equal("Piranesi", app.WaitForText("BookTitle", t => t == "Piranesi"));
+            Assert.NotEqual("Play", app.Focused().Current.AutomationId);
+            app.Invoke("Play");
+        }
+
         // A command from a card's menu rebuilds the cards; keyboard focus comes back to the same book's card.
         [Fact]
         public void KeyboardFocusComesBackToTheCardWhoseMenuMarkedIt()

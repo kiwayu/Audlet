@@ -119,9 +119,10 @@ public sealed class ListEntry : Border
     public static readonly RoutedEvent InvokedEvent = EventManager.RegisterRoutedEvent(nameof(Invoked), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(ListEntry));
     public event RoutedEventHandler Invoked { add => AddHandler(InvokedEvent, value); remove => RemoveHandler(InvokedEvent, value); }
 
-    // Whether a key acts on the card or row it reached. Delete removes a bookmark with no undo, so only its first press
-    // with no modifier does: a held Delete removes one, and Shift or Ctrl with it none. Static so a test needs no view.
-    public static bool ActsOn(Key key, ModifierKeys mods, bool repeat) => key != Key.Delete || mods == ModifierKeys.None && !repeat;
+    // Whether a key acts on the card or row it reached: only its first press does, so a held key opens, jumps or deletes
+    // once. Delete removes a bookmark with no undo, so it also wants no modifier: Shift or Ctrl with it removes none.
+    // Static so a test needs no view.
+    public static bool ActsOn(Key key, ModifierKeys mods, bool repeat) => !repeat && (key != Key.Delete || mods == ModifierKeys.None);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new EntryPeer(this);
 

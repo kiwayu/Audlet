@@ -18,7 +18,7 @@ public partial class LibraryView : UserControl
 
     private void Card_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (e.Key is not (Key.Enter or Key.Space) || !ListEntry.ActsOn(e.Key, Keyboard.Modifiers, e.IsRepeat)) return;
         Open(sender);
         e.Handled = true;
     }

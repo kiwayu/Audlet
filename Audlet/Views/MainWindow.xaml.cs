@@ -25,7 +25,12 @@ public partial class MainWindow : Window
         PreviewMouseDown += (o, a) => { Vm.Controller.ResetSleep(); _focusByKeyboard = false; };
         // Focus given back when the window is activated again has no old focus, and keeps how it last arrived.
         PreviewGotKeyboardFocus += (o, a) => { if (a.OldFocus is not null) _focusByKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice; };
+        PreviewKeyUp += (o, a) => { if (a.Key == _opener) _opener = Key.None; };
     }
+
+    // The key that opened a book from the keyboard, while it is still held: its repeats would press Play, which now has
+    // focus, or play and pause as Space does, so they are dropped until the key is let go.
+    private Key _opener;
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -67,6 +72,7 @@ public partial class MainWindow : Window
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
         Vm.Controller.ResetSleep();
+        if (e.IsRepeat && e.Key == _opener) { e.Handled = true; return; }
         // Text boxes keep their keys but Escape, which none of them uses, and a shortcut button in Settings keeps every key while it waits for a key press.
         if (Keyboard.FocusedElement is Button { Tag: "key" } || Keyboard.FocusedElement is TextBox && e.Key != Key.Escape) return;
         var c = Vm.Controller; var s = Vm.Store.Settings;
@@ -142,6 +148,19 @@ public partial class MainWindow : Window
         var tag = Vm.Section == Section.NowPlaying ? null : Vm.Section.ToString();
         foreach (ListBoxItem item in Nav.Items) item.IsSelected = (string)item.Tag == tag;
         UpdatePlayerBar();
+        // Only a book opened from the keyboard (a card, a Bookmarks page row) comes here by key: Play takes focus, after
+        // the doze prompt if the book brought one up. A click leaves focus alone.
+        if (Content.Content is NowPlayingView view && InputManager.Current.MostRecentInputDevice is KeyboardDevice)
+        {
+            view.Loaded += FocusPlay;
+            _opener = new[] { Key.Enter, Key.Space }.FirstOrDefault(Keyboard.IsKeyDown);
+        }
+        void FocusPlay(object s, RoutedEventArgs e)
+        {
+            var np = (NowPlayingView)s;
+            np.Loaded -= FocusPlay;
+            if (Vm.Controller.DozePromptVisible) _beforeDoze = np.PlayButton; else np.PlayButton.Focus();
+        }
     }
 
     private void UpdatePlayerBar() =>

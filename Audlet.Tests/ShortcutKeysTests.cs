@@ -246,6 +246,16 @@ public class ShortcutKeysTests
     public void DeleteActsOnARowOnlyOnAFirstPressWithNoModifier(Key key, ModifierKeys mods, bool repeat, bool acts) =>
         Assert.Equal(acts, ListEntry.ActsOn(key, mods, repeat));
 
+    // A held Enter or Space opens a card's book, or jumps to a row, once; its repeats do nothing.
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    public void EnterOrSpaceActsOnACardOrRowOnlyOnAFirstPress(Key key)
+    {
+        Assert.True(ListEntry.ActsOn(key, ModifierKeys.None, repeat: false));
+        Assert.False(ListEntry.ActsOn(key, ModifierKeys.None, repeat: true));
+    }
+
     private static FrameworkElement Row(FrameworkElement view, object item) =>
         AppThread.Descendants(view).OfType<FrameworkElement>().Single(e => e.Focusable && e is not ButtonBase && Equals(e.DataContext, item));
 

@@ -147,15 +147,28 @@ public sealed class AppSession : IDisposable
     public void Activate()
     {
         if (OwnsForeground()) return;
-        // A point on the window's own title strip, checked to be this app's window before the click.
         var r = Root.Current.BoundingRectangle;
-        var at = new Point { X = (int)(r.Left + r.Width / 2), Y = (int)(r.Top + 20) };
-        GetWindowThreadProcessId(GetAncestor(WindowFromPoint(at), 2), out var owner);
-        if (owner != Process.Id) throw new InvalidOperationException("Another window covers this app's title strip; no click sent.");
-        SetCursorPos(at.X, at.Y);
-        mouse_event(2, 0, 0, 0, 0); mouse_event(4, 0, 0, 0, 0);
+        ClickAt((int)(r.Left + r.Width / 2), (int)(r.Top + 20));   // the window's own title strip
         for (var i = 0; i < 20 && !OwnsForeground(); i++) Thread.Sleep(100);
         if (!OwnsForeground()) throw new InvalidOperationException("This app did not take the foreground; no key will be sent.");
+    }
+
+    // A real left click in the middle of an element of this app, which must own the foreground.
+    public void Click(AutomationElement target)
+    {
+        if (!OwnsForeground()) throw new InvalidOperationException("This app does not own the foreground; no click sent.");
+        var r = target.Current.BoundingRectangle;
+        ClickAt((int)(r.Left + r.Width / 2), (int)(r.Top + r.Height / 2));
+        Thread.Sleep(500);
+    }
+
+    // Clicks only after checking that the window under the point is this app's.
+    private void ClickAt(int x, int y)
+    {
+        GetWindowThreadProcessId(GetAncestor(WindowFromPoint(new Point { X = x, Y = y }), 2), out var owner);
+        if (owner != Process.Id) throw new InvalidOperationException("Another window is under the point; no click sent.");
+        SetCursorPos(x, y);
+        mouse_event(2, 0, 0, 0, 0); mouse_event(4, 0, 0, 0, 0);
     }
 
     // Sends the key and returns at once: the test then waits for what the key should change.
