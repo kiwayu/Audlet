@@ -1,3 +1,4 @@
+using System.Globalization;
 using Audlet.Models;
 
 namespace Audlet.Player;
@@ -23,11 +24,11 @@ public sealed class ListeningStats
         if (sec == 0) return;
         _uncounted -= TimeSpan.FromSeconds(sec);
         book.ListenedSec += sec;
-        var key = nowUtc.ToLocalTime().ToString("yyyy-MM");
+        var key = nowUtc.ToLocalTime().ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var month = stats.Months.FirstOrDefault(m => m.Month == key);
         if (month is null) stats.Months.Add(month = new MonthStats { Month = key });
         month.ListenedSec += sec;
-        var dayKey = nowUtc.ToLocalTime().ToString("yyyy-MM-dd");
+        var dayKey = nowUtc.ToLocalTime().ToString(StatsSummary.DayFormat, CultureInfo.InvariantCulture);
         var day = stats.Days.FirstOrDefault(d => d.Day == dayKey);
         if (day is null) stats.Days.Add(day = new DayStats { Day = dayKey });
         day.ListenedSec += sec;

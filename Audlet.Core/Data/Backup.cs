@@ -11,13 +11,23 @@ public static class Backup
 
     public static string DailyFolder(string root) => Path.Combine(root, "backups");
 
+    // Dates in file and folder names are Gregorian whatever the system calendar, so they sort and read the same everywhere.
+    private static string Name(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static DateTime? Day(string name) =>
+        DateTime.TryParseExact(name, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
     // The daily copies, each in a folder named by its date. The copies Restore keeps are not among them.
     public static IEnumerable<(string Folder, DateTime Day)> DailyCopies(string root) =>
         Directory.Exists(DailyFolder(root))
-            ? Directory.GetDirectories(DailyFolder(root))
-                .Select(d => (Folder: d, Ok: DateTime.TryParseExact(Path.GetFileName(d), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day), Day: day))
-                .Where(d => d.Ok).Select(d => (d.Folder, d.Day))
+            ? Directory.GetDirectories(DailyFolder(root)).Select(d => (Folder: d, Day: Day(Path.GetFileName(d))))
+                .Where(d => d.Day is not null).Select(d => (d.Folder, d.Day!.Value))
             : [];
+
+    // All but the newest KeepDays. A name dated after today was written by 1.2.0 under a Buddhist-era calendar (2569 for
+    // 2026); it is left alone rather than taken for the newest.
+    private static List<string> Pruned(IEnumerable<(string Item, DateTime Day)> copies, DateTime today) =>
+        copies.Where(c => c.Day <= today).OrderByDescending(c => c.Day).Skip(KeepDays).Select(c => c.Item).ToList();
 
     public static void Create(string root, string zipPath)
     {
@@ -41,7 +51,7 @@ public static class Backup
         using var zip = ZipFile.OpenRead(zipPath);
         if (!zip.Entries.Any(e => e.FullName == "library.json")) throw new InvalidDataException("That file is not an Audlet backup.");
         // Keep what is about to be replaced, so a wrong zip can be undone from the backups folder.
-        var keep = Path.Combine(DailyFolder(root), DateTime.Now.ToString("yyyy-MM-dd") + "-before-restore-" + DateTime.Now.ToString("HHmmss"));
+        var keep = Path.Combine(DailyFolder(root), Name(DateTime.Now) + "-before-restore-" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(keep);
         foreach (var name in Files)
             if (File.Exists(Path.Combine(root, name))) File.Copy(Path.Combine(root, name), Path.Combine(keep, name), overwrite: true);
@@ -63,11 +73,13 @@ public static class Backup
     {
         if (secondFolder is not null && Directory.Exists(secondFolder))
         {
-            var zip = Path.Combine(secondFolder, "Audlet-backup-" + today.ToString("yyyy-MM-dd") + ".zip");
+            var zip = Path.Combine(secondFolder, "Audlet-backup-" + Name(today) + ".zip");
             if (!File.Exists(zip)) Create(root, zip);
-            foreach (var old in Directory.GetFiles(secondFolder, "Audlet-backup-*.zip").OrderByDescending(f => f).Skip(KeepDays)) File.Delete(old);
+            var zips = Directory.GetFiles(secondFolder, "Audlet-backup-*.zip")
+                .Select(f => (Item: f, Day: Day(Path.GetFileNameWithoutExtension(f)["Audlet-backup-".Length..]))).Where(z => z.Day is not null);
+            foreach (var old in Pruned(zips.Select(z => (z.Item, z.Day!.Value)), today)) File.Delete(old);
         }
-        var folder = Path.Combine(DailyFolder(root), today.ToString("yyyy-MM-dd"));
+        var folder = Path.Combine(DailyFolder(root), Name(today));
         if (!Directory.Exists(folder))
         {
             Directory.CreateDirectory(folder);
@@ -77,7 +89,7 @@ public static class Backup
                 if (File.Exists(path)) File.Copy(path, Path.Combine(folder, name), overwrite: true);
             }
         }
-        foreach (var (old, _) in DailyCopies(root).OrderByDescending(d => d.Day).Skip(KeepDays).ToList())
+        foreach (var old in Pruned(DailyCopies(root), today))
             Directory.Delete(old, recursive: true);
     }
 }

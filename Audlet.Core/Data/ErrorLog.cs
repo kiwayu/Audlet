@@ -35,7 +35,7 @@ public static class ErrorLog
                 File.WriteAllText(path, text[(text.Length / 2)..]);
             }
             var nl = Environment.NewLine;
-            File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [" + where + "] Audlet " + UpdateChecker.Current + nl + ex + nl + nl);
+            File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + " [" + where + "] Audlet " + UpdateChecker.Current + nl + ex + nl + nl);
         }
         catch (Exception) { }
     }

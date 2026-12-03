@@ -113,7 +113,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void BackUp()
     {
-        var file = _main.Shell.PickSaveFile("Save a backup", "Zip archive|*.zip", "Audlet-backup-" + DateTime.Today.ToString("yyyy-MM-dd") + ".zip");
+        var file = _main.Shell.PickSaveFile("Save a backup", "Zip archive|*.zip", "Audlet-backup-" + DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + ".zip");
         if (file is null) return;
         _main.Store.SaveNow();
         try { Backup.Create(AppPaths.Root, file); _main.ShowToast("Backup saved"); }

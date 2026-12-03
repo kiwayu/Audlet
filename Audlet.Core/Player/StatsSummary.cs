@@ -13,9 +13,9 @@ public sealed record StatsSummary(int BooksFinished, int StreakDays, long Averag
     public static StatsSummary Compute(StatsFile stats, IReadOnlyList<Book> books, DateTime today, int days = 14)
     {
         var byDay = stats.Days.GroupBy(d => d.Day).ToDictionary(g => g.Key, g => g.Sum(d => d.ListenedSec));
-        long Listened(DateTime day) => byDay.GetValueOrDefault(day.ToString(DayFormat));
+        long Listened(DateTime day) => byDay.GetValueOrDefault(day.ToString(DayFormat, CultureInfo.InvariantCulture));
 
-        var rows = Enumerable.Range(0, days).Select(i => today.AddDays(i - days + 1)).Select(d => new DayRow(d.ToString(DayFormat), Listened(d), 0)).ToList();
+        var rows = Enumerable.Range(0, days).Select(i => today.AddDays(i - days + 1)).Select(d => new DayRow(d.ToString(DayFormat, CultureInfo.InvariantCulture), Listened(d), 0)).ToList();
         var max = Math.Max(1, rows.Max(r => r.ListenedSec));
         rows = rows.Select(r => r with { Fraction = (double)r.ListenedSec / max }).ToList();
 
