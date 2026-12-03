@@ -57,7 +57,7 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateBusy = true; UpdateLabel = "Downloading...";
         try
         {
-            var path = await UpdateChecker.DownloadInstallerAsync(Update);
+            var path = await UpdateChecker.DownloadInstallerAsync(Update, AppPaths.Root);
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
             Update = null;
         }

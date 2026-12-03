@@ -53,14 +53,23 @@ public static class UpdateChecker
         return new UpdateInfo(version, page, installer, size, sha);
     }
 
-    // Fetches the installer to the temp folder and checks it against the size GitHub reported and the published
-    // SHA-256. Anything that does not match, or does not arrive, is deleted.
-    public static async Task<string> DownloadInstallerAsync(UpdateInfo info, CancellationToken ct = default, TimeSpan? stall = null)
+    // Installers wait in the data folder, which only this user can write, until the next start deletes them.
+    public static string DownloadFolder(string root) => Path.Combine(root, "updates");
+
+    public static void DeleteDownloads(string root)
+    {
+        try { if (Directory.Exists(DownloadFolder(root))) Directory.Delete(DownloadFolder(root), recursive: true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // the installer may still be running; next start
+    }
+
+    // Fetches the installer under a name no one can know ahead, and checks it against the size GitHub reported and the
+    // published SHA-256. Anything that does not match, or does not arrive, is deleted.
+    public static async Task<string> DownloadInstallerAsync(UpdateInfo info, string root, CancellationToken ct = default, TimeSpan? stall = null)
     {
         if (info.InstallerUrl is null) throw new InvalidOperationException("This release has no installer.");
         // Without one, a changed installer could not be told apart from the real one.
         if (info.ShaUrl is null) throw new InvalidDataException("This release has no checksum to check the installer against.");
-        var target = Path.Combine(Path.GetTempPath(), Path.GetFileName(new Uri(info.InstallerUrl).AbsolutePath));
+        var target = Path.Combine(Directory.CreateDirectory(DownloadFolder(root)).FullName, "Audlet-Setup-" + Guid.NewGuid().ToString("N") + ".exe");
         // The client's timeout ends at the headers; a body that stops arriving (a dropped network) is given up here.
         using var stalled = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try

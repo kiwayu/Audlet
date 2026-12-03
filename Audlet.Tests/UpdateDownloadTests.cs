@@ -26,18 +26,33 @@ public class UpdateDownloadTests : IDisposable
     [Fact]
     public async Task AReleaseWithoutAChecksumIsNotDownloaded()
     {
-        await Assert.ThrowsAsync<InvalidDataException>(() => UpdateChecker.DownloadInstallerAsync(Release(withChecksum: false)));
+        await Assert.ThrowsAsync<InvalidDataException>(() => UpdateChecker.DownloadInstallerAsync(Release(withChecksum: false), _dir));
 
         Assert.Equal(0, _server.Requests);
     }
 
+    // In the data folder, which only this user can write, under a name no one can know ahead of the download.
     [Fact]
-    public async Task AReleaseWithAMatchingChecksumIsDownloaded()
+    public async Task EachInstallerIsSavedUnderANewNameInTheDataFolder()
     {
-        var path = await UpdateChecker.DownloadInstallerAsync(Release());
+        var first = await UpdateChecker.DownloadInstallerAsync(Release(), _dir);
+        var second = await UpdateChecker.DownloadInstallerAsync(Release(), _dir);
 
-        Assert.Equal(Installer, File.ReadAllBytes(path));
-        File.Delete(path);
+        Assert.Equal(UpdateChecker.DownloadFolder(_dir), Path.GetDirectoryName(first));
+        Assert.NotEqual(first, second);
+        Assert.NotEqual("Audlet-Setup-9.9.9.exe", Path.GetFileName(first));
+        Assert.EndsWith(".exe", first);
+        Assert.Equal(Installer, File.ReadAllBytes(first));
+    }
+
+    [Fact]
+    public async Task InstallersFromAnEarlierRunAreDeletedAtStart()
+    {
+        await UpdateChecker.DownloadInstallerAsync(Release(), _dir);
+
+        UpdateChecker.DeleteDownloads(_dir);
+
+        Assert.False(Directory.Exists(UpdateChecker.DownloadFolder(_dir)));
     }
 
     [Fact(Timeout = 10_000)]
@@ -45,9 +60,9 @@ public class UpdateDownloadTests : IDisposable
     {
         _server.StallAfter = 1000;
 
-        await Assert.ThrowsAsync<TimeoutException>(() => UpdateChecker.DownloadInstallerAsync(Release(), stall: TimeSpan.FromMilliseconds(300)));
+        await Assert.ThrowsAsync<TimeoutException>(() => UpdateChecker.DownloadInstallerAsync(Release(), _dir, stall: TimeSpan.FromMilliseconds(300)));
 
-        Assert.False(File.Exists(Path.Combine(Path.GetTempPath(), "Audlet-Setup-9.9.9.exe")));
+        Assert.Empty(Directory.GetFiles(UpdateChecker.DownloadFolder(_dir)));
     }
 
     // Answers every request with the installer, or its checksum for a path ending in .sha256. After StallAfter bytes of

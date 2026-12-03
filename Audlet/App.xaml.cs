@@ -48,6 +48,7 @@ public partial class App : Application
         store.Load();
         _store = store;
         try { Backup.Daily(AppPaths.Root, DateTime.Today, store.Settings.BackupFolder); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "backup", ex); }
+        UpdateChecker.DeleteDownloads(AppPaths.Root);
         ThemeService.Start(() => store.Settings.Theme);
         var player = new BassPlayer();
         _controller = new PlaybackController(player, store, UiTimer.Every);
