@@ -53,11 +53,13 @@ public static class UpdateChecker
         return new UpdateInfo(version, page, installer, size, sha);
     }
 
-    // Fetches the installer to the temp folder and checks it against the size GitHub reported and,
-    // when the release carries one, the published SHA-256. Anything that does not match is deleted.
+    // Fetches the installer to the temp folder and checks it against the size GitHub reported and the published
+    // SHA-256. Anything that does not match is deleted.
     public static async Task<string> DownloadInstallerAsync(UpdateInfo info, CancellationToken ct = default)
     {
         if (info.InstallerUrl is null) throw new InvalidOperationException("This release has no installer.");
+        // Without one, a changed installer could not be told apart from the real one.
+        if (info.ShaUrl is null) throw new InvalidDataException("This release has no checksum to check the installer against.");
         var target = Path.Combine(Path.GetTempPath(), Path.GetFileName(new Uri(info.InstallerUrl).AbsolutePath));
         using var response = await Net.Http.GetAsync(info.InstallerUrl, HttpCompletionOption.ResponseHeadersRead, ct);
         response.EnsureSuccessStatusCode();
@@ -79,12 +81,9 @@ public static class UpdateChecker
         try
         {
             if (info.InstallerSize > 0 && total != info.InstallerSize) throw new InvalidDataException("The download does not match the size GitHub reported.");
-            if (info.ShaUrl is not null)
-            {
-                var expected = Regex.Match(await Net.Http.GetStringAsync(info.ShaUrl, ct), "[0-9a-fA-F]{64}").Value;
-                var actual = Convert.ToHexString(hash.GetHashAndReset());
-                if (expected.Length == 0 || !actual.Equals(expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The download does not match its published checksum.");
-            }
+            var expected = Regex.Match(await Net.Http.GetStringAsync(info.ShaUrl, ct), "[0-9a-fA-F]{64}").Value;
+            var actual = Convert.ToHexString(hash.GetHashAndReset());
+            if (expected.Length == 0 || !actual.Equals(expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The download does not match its published checksum.");
         }
         catch (Exception) { File.Delete(target); throw; }
         return target;
