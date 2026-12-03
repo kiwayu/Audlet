@@ -152,7 +152,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private void SetCover(Book b)
     {
         if (_main.Shell.PickFile(null, "Images|*.jpg;*.jpeg;*.png;*.webp") is not { } file) return;
-        _main.Covers.Replace(b, file);
+        try { _main.Covers.Replace(b, file); }
+        catch (Exception) { _main.ShowToast("Could not use that image as a cover"); return; }   // damaged, or not the image its name says
         b.CoverPath = _main.Covers.PathFor(b);
         _main.Controller.CoverReplaced(b);
         _main.Store.SaveSoon();

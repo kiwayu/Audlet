@@ -121,6 +121,23 @@ public class LibraryFolderTests : IDisposable
     }
 
     [Fact]
+    public void SettingACoverFromAFileThatIsNotAnImageSaysSoAndKeepsTheCover()
+    {
+        var store = Store();
+        var book = new Book { Id = Path.Combine(_dir, "Dune"), Title = "Dune" };
+        store.Library.Books.Add(book);
+        var main = Main(store);
+        Directory.CreateDirectory(_dir);
+        _shell.Answer = Path.Combine(_dir, "notes.jpg");
+        File.WriteAllText(_shell.Answer, "not an image");
+
+        new LibraryViewModel(main, Section.Library).SetCoverCommand.Execute(book);
+
+        Assert.Equal("Could not use that image as a cover", main.Toast);
+        Assert.Null(book.CoverPath);
+    }
+
+    [Fact]
     public async Task RemovingADroppedAudioFileInSettingsDropsItsBookEvenWithASavedPlace()
     {
         var file = Path.Combine(_dir, "Loose", "Emma.wav");
