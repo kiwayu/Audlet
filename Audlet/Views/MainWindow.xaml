@@ -54,7 +54,7 @@
             </Border>
             <GridSplitter Grid.Column="1" Grid.RowSpan="2" AutomationProperties.Name="Sidebar width" Width="6" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Sidebar_DragCompleted" />
 
-            <ContentControl x:Name="Content" Grid.Column="2" Margin="{StaticResource Gutter}" />
+            <ContentControl x:Name="Content" Grid.Column="2" Margin="{StaticResource Gutter}" Focusable="False" />
 
             <!-- Player bar -->
             <Border x:Name="PlayerBar" Grid.Column="2" Grid.Row="1" Style="{StaticResource GlassPanel}" Margin="24,0,24,24" Padding="16,12" Cursor="Hand"

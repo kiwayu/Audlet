@@ -14,7 +14,7 @@
                     <TextBlock Style="{StaticResource Head}" Text="Library" />
                     <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="Browse for the folder that holds your audiobooks. Each book is a folder of audio files or a single M4B. You can also drop folders or audio files onto the window at any time." />
-                    <ItemsControl ItemsSource="{Binding RootFolders}">
+                    <ItemsControl ItemsSource="{Binding RootFolders}" Focusable="False">
                         <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <DockPanel Margin="0,2">
@@ -24,7 +24,7 @@
                             </DockPanel>
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <ItemsControl ItemsSource="{Binding LooseFiles}">
+                    <ItemsControl ItemsSource="{Binding LooseFiles}" Focusable="False">
                         <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <DockPanel Margin="0,2">
@@ -105,7 +105,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Head}" Text="Keyboard" />
                     <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8" Text="Click a shortcut, then press the keys you want. Press Esc to keep the current one." />
-                    <ItemsControl ItemsSource="{Binding KeyRows}">
+                    <ItemsControl ItemsSource="{Binding KeyRows}" Focusable="False">
                         <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Label}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -119,7 +119,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,14,0,8" Text="These work while another app has focus. Each needs Ctrl, Alt or Win in it." />
-                    <ItemsControl ItemsSource="{Binding GlobalRows}">
+                    <ItemsControl ItemsSource="{Binding GlobalRows}" Focusable="False">
                         <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Label}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
