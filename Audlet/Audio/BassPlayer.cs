@@ -40,7 +40,7 @@ public sealed class BassPlayer : IAudioPlayer
         Close();
         var flags = BassFlags.Decode | BassFlags.Float | BassFlags.Prescan;
         if (Mono) flags |= BassFlags.Mono;
-        _decode = Bass.CreateStream(path, 0, 0, flags);
+        _decode = Bass.CreateStream(Native(path), 0, 0, flags);
         if (_decode == 0) return false;
         _handle = BassFx.TempoCreate(_decode, BassFlags.FxFreeSource);
         if (_handle == 0) { Bass.StreamFree(_decode); _decode = 0; return false; }
@@ -53,6 +53,14 @@ public sealed class BassPlayer : IAudioPlayer
         }
         ApplySpeed(); ApplyPitch(); ApplyVolume(); ApplyBalance();
         return true;
+    }
+
+    // BASS opens files with Windows calls that stop at 260 characters unless the path asks to go past them.
+    private static string Native(string path)
+    {
+        if (path.Length < 260 || path.StartsWith(@"\\?\")) return path;
+        var full = Path.GetFullPath(path);
+        return full.StartsWith(@"\\") ? @"\\?\UNC\" + full[2..] : @"\\?\" + full;
     }
 
     public void Play() { if (_handle != 0) Bass.ChannelPlay(_handle); }
