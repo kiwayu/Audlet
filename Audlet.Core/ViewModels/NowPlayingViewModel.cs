@@ -162,7 +162,8 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     [RelayCommand] private void SleepPreset(int min) => Controller.StartSleep(min);
     [RelayCommand] private void SleepChapterEnd() => Controller.StartSleepUntilChapterEnd();
     [RelayCommand] private void StopSleep() => Controller.StopSleep();
-    [RelayCommand] private void SeekTo(double sec) { if (IsBookMode) Controller.SeekBook(sec); else Controller.SeekFile(Controller.FileIndex, sec); }
+    [RelayCommand] private void SeekTo(double sec) => SeekTo(sec, record: true);
+    public void SeekTo(double sec, bool record) { if (IsBookMode) Controller.SeekBook(sec, record); else Controller.SeekFile(Controller.FileIndex, sec, record: record); }
     [RelayCommand] private void ResetEq() { Eq0 = Eq1 = Eq2 = Eq3 = Eq4 = 0; }
     [RelayCommand] private void SetDefaultSpeed() { Settings.DefaultSpeed = Controller.Speed; Main.Store.SaveSoon(); Main.ShowToast("Default speed set"); }
     [RelayCommand] private void SetDefaultEq() { Settings.DefaultEqBands = [Eq0, Eq1, Eq2, Eq3, Eq4]; Main.Store.SaveSoon(); Main.ShowToast("Default equalizer set"); }

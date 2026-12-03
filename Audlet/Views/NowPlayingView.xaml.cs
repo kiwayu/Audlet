@@ -15,7 +15,13 @@ public partial class NowPlayingView : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        SeekOnKeys(Seek, (v, record) => Vm.SeekTo(v, record));
     }
+
+    // A key the seek bar acted on (Page Up, Page Down, Home, End) moved only the thumb; static so a test needs no view.
+    // The bool says whether to mark History: a held key marks it once, where the hold began.
+    public static void SeekOnKeys(Slider seek, Action<double, bool> seekTo) =>
+        seek.AddHandler(KeyDownEvent, new KeyEventHandler((_, e) => { if (e.Handled) seekTo(seek.Value, !e.IsRepeat); }), handledEventsToo: true);
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {

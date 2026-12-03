@@ -133,21 +133,21 @@ public sealed partial class PlaybackController : ObservableObject
         _store.SaveNow();
     }
 
-    public void SeekFile(int fileIndex, double posSec, HistoryKind kind = HistoryKind.Seek)
+    public void SeekFile(int fileIndex, double posSec, HistoryKind kind = HistoryKind.Seek, bool record = true)
     {
         if (CurrentBook is null) return;
-        History.Record(CurrentBook, kind, FileIndex, PositionSec, DateTime.UtcNow);
+        if (record) History.Record(CurrentBook, kind, FileIndex, PositionSec, DateTime.UtcNow);
         var wasPlaying = IsPlaying;
         if (fileIndex != FileIndex) { if (!OpenFile(fileIndex, posSec)) return; if (wasPlaying) _player.Play(); }
         else _player.PositionSec = posSec;
         Refresh();
     }
 
-    public void SeekBook(double bookSec)
+    public void SeekBook(double bookSec, bool record = true)
     {
         if (_timeline is null) return;
         var (f, p) = _timeline.FromBookSec(bookSec);
-        SeekFile(f, p);
+        SeekFile(f, p, record: record);
     }
 
     public void Jump(int seconds) => MoveBy(seconds, record: Math.Abs(seconds) > _store.Settings.SmallRewindSec);
