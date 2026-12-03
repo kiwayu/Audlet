@@ -62,6 +62,38 @@ public sealed class ItemList : ItemsControl
         if (near is { } i && ItemContainerGenerator.ContainerFromIndex(i) is DependencyObject c && VisualTreeHelper.GetChildrenCount(c) > 0) (VisualTreeHelper.GetChild(c, 0) as UIElement)?.Focus();
     }
 
+    // Picks the item Tab lands on whatever else, such as the chapter that plays.
+    public Func<object, bool>? Current { get; set; }
+
+    // Tab or Shift+Tab from outside lands where the user is, as a roving Tab stop does: on the Current item, else on the
+    // card or row last focused while it is in sight, else on the first one in sight; never on one scrolled out of sight,
+    // so the list does not jump. Taken over before focus lands, so nothing scrolls to the one WPF would have picked.
+    protected override void OnPreviewGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnPreviewGotKeyboardFocus(e);
+        if (!Keyboard.IsKeyDown(Key.Tab) || e.OldFocus is DependencyObject old && IsAncestorOf(old) || Landing() is not { } target || target == e.NewFocus) return;
+        e.Handled = true;
+        target.Focus();
+    }
+
+    private ListEntry? Landing()
+    {
+        var entries = Enumerable.Range(0, Items.Count).Select(ItemContainerGenerator.ContainerFromIndex)
+            .OfType<DependencyObject>().Where(c => VisualTreeHelper.GetChildrenCount(c) > 0).Select(c => VisualTreeHelper.GetChild(c, 0)).OfType<ListEntry>().ToList();
+        return (Current is { } current ? entries.FirstOrDefault(x => current(x.DataContext)) : null)
+            ?? entries.FirstOrDefault(x => x == _entry && InSight(x)) ?? entries.FirstOrDefault(InSight);
+    }
+
+    // Its top edge shows in the scroll pane around the list.
+    private static bool InSight(FrameworkElement entry)
+    {
+        DependencyObject? d = entry;
+        while (d is not null and not ScrollViewer) d = VisualTreeHelper.GetParent(d);
+        if (d is not ScrollViewer pane) return true;
+        var top = entry.TransformToAncestor(pane).Transform(new Point()).Y;
+        return top >= 0 && top < pane.ViewportHeight;
+    }
+
     // The focused card stays made while the page scrolls far from it, but its neighbours do not; an arrow brings it back
     // into view first, as a list box does, so the arrow has neighbours to move to.
     protected override void OnPreviewKeyDown(KeyEventArgs e)

@@ -8,7 +8,7 @@ namespace Audlet.Tests.E2E;
 public class PlayerTests
 {
     // An app that fails to start is closed, so no test leaves one running.
-    private static AppSession OpenDune(object[]? bookmarks = null)
+    private static AppSession OpenDune(object[]? bookmarks = null, int fileIndex = 0)
     {
         var app = new AppSession();
         try
@@ -21,7 +21,7 @@ public class PlayerTests
                 id = app.DuneId, title = "Dune", author = "", breadcrumb = "Frank Herbert",
                 files = files.Select(f => new { path = f, durationSec = 15.0, title = "01" }),
                 chapters = files.Select((f, i) => new { title = "01", fileIndex = i, startSec = 0.0, endSec = 15.0 }),
-                state = "New", addedUtc = "2026-09-20T00:00:00Z", bookmarks = bookmarks ?? [],
+                state = "New", addedUtc = "2026-09-20T00:00:00Z", bookmarks = bookmarks ?? [], fileIndex,
             };
             File.WriteAllText(Path.Combine(app.DataDir, "library.json"), JsonSerializer.Serialize(new { books = new[] { book } }));
             app.Launch();
@@ -135,6 +135,21 @@ public class PlayerTests
 
             app.CloseAndWait();
             Assert.Equal(0, app.ReadBook(app.DuneId).GetProperty("bookmarks").GetArrayLength());
+        }
+
+        // Tab into Chapters lands on the chapter that plays, here the second of two.
+        [Fact]
+        public void TabIntoChaptersLandsOnTheCurrentChapter()
+        {
+            using var app = OpenDune(fileIndex: 1);
+            Assert.Equal("Chapter 2 of 2", app.WaitForText("ChapterLabel", t => t.StartsWith("Chapter")));
+            app.Activate();
+            app.TabTo("History");   // the three tabs come first, then the list they show
+
+            var row = app.Move(Key.Tab);
+            var rows = TreeWalker.ControlViewWalker.GetParent(row).FindAll(TreeScope.Children, Condition.TrueCondition);
+            Assert.Equal(ControlType.ListItem, row.Current.ControlType);
+            Assert.Equal(rows[1].Current.BoundingRectangle, row.Current.BoundingRectangle);
         }
     }
 }

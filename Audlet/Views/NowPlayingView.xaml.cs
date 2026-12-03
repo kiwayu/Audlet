@@ -17,6 +17,7 @@ public partial class NowPlayingView : UserControl
         Loaded += OnLoaded;
         SeekOnKeys(Seek, (v, record) => Vm.SeekTo(v, record));
         SaveOnKeys(PanelSplitter, LeftCol, RightCol, SaveShare);
+        ChapterList.Current = row => row is ChapterRow { IsCurrent: true };   // Tab into Chapters lands on the chapter that plays
     }
 
     // A keyboard resize raises no DragCompleted; it leaves both widths in stars of one pixel, so they give the share before layout.

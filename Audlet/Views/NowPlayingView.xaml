@@ -51,7 +51,7 @@
                 <Grid>
                     <ScrollViewer x:Name="ChaptersPane" VerticalScrollBarVisibility="Auto">
                         <!-- Chapters, Bookmarks and History are one Tab stop each, walked with Up and Down; Delete removes a bookmark, whose ✕ is for the mouse. -->
-                        <v:ItemList ItemsSource="{Binding Chapters}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+                        <v:ItemList x:Name="ChapterList" ItemsSource="{Binding Chapters}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ChapterRow}">
                                     <v:ListEntry>

@@ -113,6 +113,26 @@ public class LibraryTests
             Assert.Equal(ControlType.ListItem, next.Current.ControlType);
         }
 
+        // Tab into the cards lands on one in sight, and the page stays where it was; back into them, on the card last focused.
+        [Fact]
+        public void TabIntoTheCardsLandsInSightAndBackOnTheLastOne()
+        {
+            using var app = OpenLongLibrary();
+            var page = Page(app);
+            page.Scroll.SetScrollPercent(ScrollPattern.NoScroll, 50);
+            app.Activate();
+            app.TabTo("Rescan");
+
+            var card = app.Move(Key.Tab);
+            Assert.Equal(ControlType.ListItem, card.Current.ControlType);
+            AppSession.Holds(() => Math.Abs(page.Scroll.Current.VerticalScrollPercent - 50) <= 0.5, "the page scrolled half way down");
+            Assert.InRange(card.Current.BoundingRectangle.Top, page.Element.Current.BoundingRectangle.Top, page.Element.Current.BoundingRectangle.Bottom);
+
+            var last = app.Move(Key.Right).Current.Name;
+            app.Move(Key.Tab, ModifierKeys.Shift);
+            Assert.Equal(last, app.Move(Key.Tab).Current.Name);
+        }
+
         // A command from a card's menu rebuilds the cards; keyboard focus comes back to the same book's card.
         [Fact]
         public void KeyboardFocusComesBackToTheCardWhoseMenuMarkedIt()
