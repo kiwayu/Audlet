@@ -15,13 +15,17 @@ public partial class SettingsView : UserControl
 
     private void KeyButton_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var row = Row(sender);
-        if (!row.Capturing) return;
-        e.Handled = true;
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (KeyGestures.IsModifier(key)) return;
+        if (Record(Row(sender), e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers, (SettingsViewModel)DataContext)) e.Handled = true;
+    }
+
+    // Whether the shortcut being recorded took the key press; static so a test needs no view.
+    public static bool Record(KeyRow row, Key key, ModifierKeys mods, SettingsViewModel vm)
+    {
+        if (!row.Capturing) return false;
+        if (KeyGestures.IsModifier(key)) return true;
         row.Capturing = false;
-        if (key != Key.Escape) ((SettingsViewModel)DataContext).SetKey(row, KeyGestures.Format(key, Keyboard.Modifiers));
+        if (key != Key.Escape) vm.SetKey(row, KeyGestures.Format(key, mods));
+        return true;
     }
 
     private void KeyButton_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => Row(sender).Capturing = false;
