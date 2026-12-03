@@ -59,9 +59,18 @@ public partial class NowPlayingView : UserControl
         HistoryPane.Visibility = t == "2" ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void Chapter_Click(object s, MouseButtonEventArgs e) { if (s is Border { DataContext: ChapterRow r }) Vm.JumpToChapterCommand.Execute(r); }
-    private void Bookmark_Click(object s, MouseButtonEventArgs e) { if (e.OriginalSource is not Button && s is Border { DataContext: Bookmark b }) Vm.JumpToBookmarkCommand.Execute(b); }
-    private void History_Click(object s, MouseButtonEventArgs e) { if (s is Border { DataContext: HistoryEntry h }) Vm.UndoToCommand.Execute(h); }
+    // A click on a row's own delete button deletes; anywhere else on the row jumps there.
+    private void Row_Click(object s, MouseButtonEventArgs e) { if (e.OriginalSource is not Button) Jump(((FrameworkElement)s).DataContext); }
+
+    private void Jump(object row)
+    {
+        switch (row)
+        {
+            case ChapterRow r: Vm.JumpToChapterCommand.Execute(r); break;
+            case Bookmark b: Vm.JumpToBookmarkCommand.Execute(b); break;
+            case HistoryEntry h: Vm.UndoToCommand.Execute(h); break;
+        }
+    }
 
     private void Seek_MouseMove(object s, MouseEventArgs e)
     {
