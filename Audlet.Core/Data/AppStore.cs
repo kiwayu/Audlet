@@ -82,19 +82,32 @@ public sealed class AppStore
         }
     }
 
-    private T Read<T>(string name) where T : new()
+    private T Read<T>(string name) where T : class, new()
     {
         var path = Path.Combine(_folder, name);
-        if (!File.Exists(path)) return new T();
-        try
-        {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json.Options) ?? new T();
-        }
-        catch (JsonException)
-        {
-            File.Move(path, path + ".bad", overwrite: true);
-            return new T();
-        }
+        var (tmp, bak) = (path + ".tmp", path + ".bak");
+        var missing = !File.Exists(path);
+        if (missing && !File.Exists(bak) && !File.Exists(tmp)) return new T();   // the first run
+        if (!missing && Parse<T>(path) is { } value) return value;
+        // Damaged: empty, full of zeros after a power cut, or cut short. Or missing: a save stopped half way, after setting
+        // the file aside as .bak and before putting the new one, written as .tmp, in its place. Fall back to that .tmp when it
+        // is the newer, then to the copy the last save kept, then to the newest daily backup, and set a damaged file aside
+        // under a name no earlier one has.
+        var daily = Backup.DailyCopies(_folder).Select(d => Path.Combine(d.Folder, name)).Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc);
+        string[] copies = File.GetLastWriteTimeUtc(tmp) > File.GetLastWriteTimeUtc(bak) ? [tmp, bak] : [bak];
+        var (restored, from) = copies.Concat(daily).Select(c => (Value: Parse<T>(c), From: c)).FirstOrDefault(c => c.Value is not null);
+        var bad = path + ".bad";
+        for (var n = 2; File.Exists(bad); n++) bad = path + ".bad" + n;
+        if (!missing) File.Move(path, bad);
+        if (restored is not null) File.Copy(from, path);   // so a crash before the next save still starts from the copy
+        return restored ?? new T();
+    }
+
+    private static T? Parse<T>(string path) where T : class
+    {
+        if (!File.Exists(path)) return null;
+        try { return JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json.Options); }
+        catch (JsonException) { return null; }
     }
 
     private void Write<T>(string name, T value)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 
 namespace Audlet.Data;
@@ -9,6 +10,14 @@ public static class Backup
     public const int KeepDays = 7;
 
     public static string DailyFolder(string root) => Path.Combine(root, "backups");
+
+    // The daily copies, each in a folder named by its date. The copies Restore keeps are not among them.
+    public static IEnumerable<(string Folder, DateTime Day)> DailyCopies(string root) =>
+        Directory.Exists(DailyFolder(root))
+            ? Directory.GetDirectories(DailyFolder(root))
+                .Select(d => (Folder: d, Ok: DateTime.TryParseExact(Path.GetFileName(d), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day), Day: day))
+                .Where(d => d.Ok).Select(d => (d.Folder, d.Day))
+            : [];
 
     public static void Create(string root, string zipPath)
     {

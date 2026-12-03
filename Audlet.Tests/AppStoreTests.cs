@@ -57,6 +57,56 @@ public class AppStoreTests : IDisposable
         Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
     }
 
+    private void WriteLibrary(string file, params string[] titles)
+    {
+        var path = Path.Combine(_dir, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new LibraryFile { Books = titles.Select(t => new Book { Id = @"C:\b\" + t, Title = t }).ToList() }, Json.Options));
+    }
+
+    // A power cut during a save can leave the file full of zeros.
+    [Fact]
+    public void ADamagedLibraryFileIsRestoredFromTheCopyKeptOnTheLastSave()
+    {
+        WriteLibrary("library.json.bak", "One");
+        File.WriteAllBytes(Path.Combine(_dir, "library.json"), new byte[4096]);
+
+        var store = new AppStore(_dir);
+        store.Load();
+
+        Assert.Equal(["One"], store.Library.Books.Select(b => b.Title));
+        Assert.Equal(new byte[4096], File.ReadAllBytes(Path.Combine(_dir, "library.json.bad")));
+        Assert.Equal(["One"], Titles("library.json"));
+    }
+
+    [Fact]
+    public void AnEmptyLibraryFileWithADamagedBakIsRestoredFromTheNewestDailyBackup()
+    {
+        File.WriteAllText(Path.Combine(_dir, "library.json"), "");
+        File.WriteAllText(Path.Combine(_dir, "library.json.bak"), "{ \"books\": [ { \"id\"");
+        WriteLibrary(@"backups\2026-11-30\library.json", "Older");
+        WriteLibrary(@"backups\2026-12-01\library.json", "Newer");
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, @"backups\2026-11-30\library.json"), new DateTime(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, @"backups\2026-12-01\library.json"), new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc));
+
+        var store = new AppStore(_dir);
+        store.Load();
+
+        Assert.Equal(["Newer"], store.Library.Books.Select(b => b.Title));
+    }
+
+    [Fact]
+    public void AnEarlierDamagedFileIsKeptWhenAnotherOneIsSetAside()
+    {
+        File.WriteAllText(Path.Combine(_dir, "library.json.bad"), "first");
+        File.WriteAllText(Path.Combine(_dir, "library.json"), "{ not json");
+
+        new AppStore(_dir).Load();
+
+        Assert.Equal("first", File.ReadAllText(Path.Combine(_dir, "library.json.bad")));
+        Assert.Equal("{ not json", File.ReadAllText(Path.Combine(_dir, "library.json.bad2")));
+    }
+
     [Fact]
     public void CorruptFileIsRenamedAndDefaultsUsed()
     {
@@ -171,5 +221,32 @@ public class AppStoreTests : IDisposable
         store.SaveNow();
 
         Assert.Equal(["One"], Titles("library.json"));
+    }
+
+    // A save stopped half way can leave the copy and the new file, but no library.json.
+    [Fact]
+    public void ALibraryFileASaveLeftMissingIsRestoredFromTheCopy()
+    {
+        WriteLibrary("library.json.bak", "One");
+
+        var store = new AppStore(_dir);
+        store.Load();
+
+        Assert.Equal(["One"], store.Library.Books.Select(b => b.Title));
+        Assert.Equal(["One"], Titles("library.json"));
+    }
+
+    [Fact]
+    public void ALibraryFileASaveLeftMissingIsRestoredFromTheNewFileItWroteWhenThatIsNewer()
+    {
+        WriteLibrary("library.json.bak", "One");
+        WriteLibrary("library.json.tmp", "One", "Two");
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "library.json.bak"), new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "library.json.tmp"), new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc));
+
+        var store = new AppStore(_dir);
+        store.Load();
+
+        Assert.Equal(["One", "Two"], store.Library.Books.Select(b => b.Title));
     }
 }
