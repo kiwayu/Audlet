@@ -149,7 +149,14 @@ public partial class MainWindow : Window
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
-        MaximizeButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
+        ShowState(MaximizeButton, WindowState);
+    }
+
+    // Glyph and tooltip, and through the tooltip the screen reader name, change together; static so a test needs no window.
+    public static void ShowState(Button maximize, WindowState state)
+    {
+        maximize.Content = state == WindowState.Maximized ? "\uE923" : "\uE922";
+        maximize.ToolTip = state == WindowState.Maximized ? "Restore" : "Maximize";
     }
 
     private void Sidebar_DragCompleted(object sender, DragCompletedEventArgs e) => Vm.Store.Settings.SidebarWidth = SidebarCol.ActualWidth;
