@@ -62,4 +62,12 @@ public sealed class Settings
         s.Keys = new(Keys); s.GlobalKeys = new(GlobalKeys);
         return s;
     }
+
+    // A book's id is its path, so a book renamed or moved, in Audlet or outside it, keeps its queue place and stays the last book.
+    public void BookMoved(string from, string to)
+    {
+        var queued = Queue.FindIndex(id => id.Equals(from, StringComparison.OrdinalIgnoreCase));
+        if (queued >= 0) Queue[queued] = to;
+        if (string.Equals(LastBookId, from, StringComparison.OrdinalIgnoreCase)) LastBookId = to;
+    }
 }

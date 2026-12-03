@@ -89,7 +89,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         catch (Exception ex) { _main.ShowToast(ex.Message); return; }
         if (wasLoose) { _main.Store.Settings.LooseFiles.Remove(oldId); _main.Store.Settings.LooseFiles.Add(b.Id); }
         if (asRoot >= 0) roots[asRoot] = b.Id;
-        if (_main.Store.Settings.LastBookId == oldId) _main.Store.Settings.LastBookId = b.Id;
+        _main.Store.Settings.BookMoved(oldId, b.Id);
         _main.Store.SaveSoon();
         await _main.RescanAsync();
     }

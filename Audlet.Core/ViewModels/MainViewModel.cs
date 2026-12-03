@@ -90,11 +90,7 @@ public sealed partial class MainViewModel : ObservableObject
             var loose = Store.Settings.LooseFiles.ToList();
             var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
             foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
-            {
-                var queued = Store.Settings.Queue.FindIndex(id => id.Equals(from, StringComparison.OrdinalIgnoreCase));
-                if (queued >= 0) Store.Settings.Queue[queued] = to;
-                if (string.Equals(Store.Settings.LastBookId, from, StringComparison.OrdinalIgnoreCase)) Store.Settings.LastBookId = to;
-            }
+                Store.Settings.BookMoved(from, to);
             SeriesInfo.Label(Store.Library.Books);
             await Task.Run(() =>
             {

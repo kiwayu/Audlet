@@ -120,6 +120,23 @@ public class LibraryFolderTests : IDisposable
         Assert.Equal(3, store.Library.Books.Count);
     }
 
+    [Theory]
+    [InlineData("rename")]
+    [InlineData("move")]
+    public async Task RenamingOrMovingABookInAudletKeepsItsPlaceInTheQueue(string how)
+    {
+        var (store, main, folder, _) = await TwoFolders();
+        var dune = store.Library.Books.Single(b => b.Title == "Dune");
+        store.Settings.Queue.AddRange([dune.Id, store.Library.Books.Single(b => b.Title == "Piranesi").Id]);
+        var library = new LibraryViewModel(main, Section.Library);
+
+        if (how == "rename") { _shell.Answer = "Dune Messiah"; await library.RenameCommand.ExecuteAsync(dune); }
+        else { _shell.Answer = Path.Combine(folder, "Frank Herbert"); await library.MoveToFolderCommand.ExecuteAsync(dune); }
+
+        Assert.Equal([dune.Title, "Piranesi"], new LibraryViewModel(main, Section.Queue).Books.Select(b => b.Title));
+        Assert.False(dune.Missing);
+    }
+
     [Fact]
     public void SettingACoverFromAFileThatIsNotAnImageSaysSoAndKeepsTheCover()
     {
