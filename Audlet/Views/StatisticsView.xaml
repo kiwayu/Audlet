@@ -3,7 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:Audlet.Converters"
              xmlns:vm="clr-namespace:Audlet.ViewModels;assembly=Audlet.Core">
-    <UserControl.Resources><c:FractionOfWidth x:Key="FractionOfWidth" /></UserControl.Resources>
+    <UserControl.Resources>
+        <c:FractionOfWidth x:Key="FractionOfWidth" />
+        <!-- A panel is one Tab stop that the arrow and page keys scroll, and none while all it holds fits; the lists in it are none. -->
+        <Style x:Key="Panel" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" /><Setter Property="Focusable" Value="True" /><Setter Property="IsTabStop" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}" />
+            <Style.Triggers><Trigger Property="ComputedVerticalScrollBarVisibility" Value="Collapsed"><Setter Property="Focusable" Value="False" /></Trigger></Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,16"><Run Text="Statistics - " /><Run Text="{Binding TotalListened, Mode=OneWay}" /></TextBlock>
         <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,0,16">
@@ -15,8 +22,7 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <Border Style="{StaticResource GlassPanel}">
-                <!-- Each panel is one Tab stop that the arrow and page keys scroll; the lists in it are none. -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" FocusVisualStyle="{StaticResource GlassFocus}">
+                <ScrollViewer Style="{StaticResource Panel}">
                   <StackPanel>
                     <TextBlock Text="Last 14 days" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding Days}" Margin="0,0,0,16" Focusable="False">
@@ -67,7 +73,7 @@
                 </ScrollViewer>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource GlassPanel}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" FocusVisualStyle="{StaticResource GlassFocus}">
+                <ScrollViewer Style="{StaticResource Panel}">
                     <ItemsControl ItemsSource="{Binding Books}" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>

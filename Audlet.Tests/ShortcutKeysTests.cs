@@ -53,9 +53,8 @@ public class ShortcutKeysTests
     [InlineData(typeof(GridSplitter), Key.Right, null)]
     [InlineData(typeof(GridSplitter), Key.Down, "SpeedDown")]
     [InlineData(typeof(GridSplitter), Key.Space, "PlayPause")]
-    // A scroll pane, such as a Statistics panel, scrolls with Up and Down.
-    [InlineData(typeof(ScrollViewer), Key.Up, null)]
-    [InlineData(typeof(ScrollViewer), Key.Down, null)]
+    // A scroll pane with nothing to scroll leaves Up and Down to the shortcuts; one with something to scroll, see the Statistics test below.
+    [InlineData(typeof(ScrollViewer), Key.Up, "SpeedUp")]
     [InlineData(typeof(ScrollViewer), Key.Left, "Rewind")]
     [InlineData(typeof(ScrollViewer), Key.Space, "PlayPause")]
     public void AControlTheKeyboardReachedKeepsTheKeysItActsOn(Type? focused, Key key, string? action) =>
@@ -170,6 +169,28 @@ public class ShortcutKeysTests
             Assert.Null(Shortcut(s, Key.Enter, ModifierKeys.None, () => Row(data)));
         Assert.Equal("Bookmark", Shortcut(s, Key.Enter, ModifierKeys.None, () => Row(ChapterData), byKeyboard: false));
     }
+
+    // A Statistics panel with more than it shows is a Tab stop that Up and Down scroll; one that shows all it has is
+    // neither, so Up and Down stay speed keys.
+    [Fact]
+    public void OnlyAStatisticsPanelWithSomethingToScrollIsATabStopThatKeepsUpAndDown() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        app.Store.Stats.Months.AddRange(Enumerable.Range(0, 40).Select(i => new MonthStats { Month = $"{2023 + i / 12}-{i % 12 + 1:00}", ListenedSec = 3600 }));
+        var view = new StatisticsView { DataContext = new StatisticsViewModel(app.Main) };
+        AppThread.Layout(view, 1100, 700);
+
+        var panels = AppThread.Descendants(view).OfType<ScrollViewer>().ToList();
+        Assert.Equal(2, panels.Count);
+        var (months, books) = (panels[0], panels[1]);   // the months run past the bottom; no book has been listened to
+        Assert.True(months.Focusable);
+        Assert.True(KeyboardNavigation.GetIsTabStop(months));
+        Assert.Null(MainWindow.ShortcutFor(new Settings(), Key.Down, ModifierKeys.None, months, true));
+        Assert.False(books.Focusable);
+        Assert.Equal("SpeedDown", MainWindow.ShortcutFor(new Settings(), Key.Down, ModifierKeys.None, books, true));
+        Assert.Equal("SpeedUp", MainWindow.ShortcutFor(new Settings(), Key.Up, ModifierKeys.None, books, true));
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public void AReboundShortcutStillRunsOverAFocusedControl()
