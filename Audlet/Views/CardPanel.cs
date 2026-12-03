@@ -136,7 +136,8 @@ public sealed class CardPanel : VirtualizingPanel
 
     // Removes the containers of items outside [start, end), except a card of the other kind than its book now is: the
     // book started or finished after the card was made, a new card would differ, and WrapPanel keeps the card until the
-    // list refreshes.
+    // list refreshes. The card with keyboard focus stays too, as VirtualizingStackPanel keeps the focused item: removing
+    // it would take focus away.
     private void Clear(int start, int end, bool[]? started = null)
     {
         var generator = ItemContainerGenerator;
@@ -144,7 +145,7 @@ public sealed class CardPanel : VirtualizingPanel
         {
             var position = new GeneratorPosition(i, 0);
             var item = generator.IndexFromGeneratorPosition(position);
-            if (item >= start && item < end) continue;
+            if (item >= start && item < end || InternalChildren[i].IsKeyboardFocusWithin) continue;
             if (item >= 0 && started is not null && _kind[0] != _kind[1] && InternalChildren[i].DesiredSize.Height == _kind[started[item] ? 0 : 1]) continue;
             generator.Remove(position, 1);
             RemoveInternalChildRange(i, 1);

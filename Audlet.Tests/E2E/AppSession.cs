@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Windows.Automation;
+using System.Windows.Input;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
@@ -140,6 +141,89 @@ public sealed class AppSession : IDisposable
         catch (Exception) { _process.CloseMainWindow(); }
         if (!_process.WaitForExit(15000)) throw new TimeoutException("The app did not exit after Close.");
     }
+
+    // Keyboard tests press real keys, and only while this app owns the foreground: one that cannot have it fails rather
+    // than type into another program. A locked workstation gives no window the foreground, so they fail there.
+    public void Activate()
+    {
+        if (OwnsForeground()) return;
+        // A point on the window's own title strip, checked to be this app's window before the click.
+        var r = Root.Current.BoundingRectangle;
+        var at = new Point { X = (int)(r.Left + r.Width / 2), Y = (int)(r.Top + 20) };
+        GetWindowThreadProcessId(GetAncestor(WindowFromPoint(at), 2), out var owner);
+        if (owner != Process.Id) throw new InvalidOperationException("Another window covers this app's title strip; no click sent.");
+        SetCursorPos(at.X, at.Y);
+        mouse_event(2, 0, 0, 0, 0); mouse_event(4, 0, 0, 0, 0);
+        for (var i = 0; i < 20 && !OwnsForeground(); i++) Thread.Sleep(100);
+        if (!OwnsForeground()) throw new InvalidOperationException("This app did not take the foreground; no key will be sent.");
+    }
+
+    // Sends the key and returns at once: the test then waits for what the key should change.
+    public void Press(Key key, ModifierKeys mods = ModifierKeys.None)
+    {
+        if (!OwnsForeground()) throw new InvalidOperationException($"This app does not own the foreground; {key} not sent.");
+        var held = new[] { (ModifierKeys.Control, Key.LeftCtrl), (ModifierKeys.Shift, Key.LeftShift) }
+            .Where(m => mods.HasFlag(m.Item1)).Select(m => m.Item2).ToList();
+        foreach (var m in held) Send(m, up: false);
+        Send(key, up: false); Send(key, up: true);
+        foreach (var m in Enumerable.Reverse(held)) Send(m, up: true);
+    }
+
+    // What has keyboard focus, as a screen reader is told.
+    public AutomationElement Focused() => AutomationElement.FocusedElement;
+
+    // Presses a key that moves keyboard focus, waits until focus has left the element it was on, and returns where it went.
+    public AutomationElement Move(Key key, ModifierKeys mods = ModifierKeys.None)
+    {
+        var from = Focused();
+        var name = from.Current.Name;
+        Press(key, mods);
+        WaitUntil(() => !Automation.Compare(Focused(), from), $"{key} moving focus off '{name}'");
+        return Focused();
+    }
+
+    // Presses Tab until the focused element has this automation id or name.
+    public AutomationElement TabTo(string idOrName, int most = 40)
+    {
+        for (var i = 0; i < most; i++)
+        {
+            var f = Move(Key.Tab).Current;
+            if (f.AutomationId == idOrName || f.Name == idOrName) return Focused();
+        }
+        throw new TimeoutException("Tab never reached " + idOrName);
+    }
+
+    // Polls until what a key press should change has changed; throws, naming the change, when it never comes.
+    public static void WaitUntil(Func<bool> done, string change, int timeoutMs = 5000)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (!Done())
+        {
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("Never happened: " + change);
+            Thread.Sleep(50);
+        }
+        bool Done() { try { return done(); } catch (ElementNotAvailableException) { return false; } }
+    }
+
+    private bool OwnsForeground() { GetWindowThreadProcessId(GetForegroundWindow(), out var owner); return owner == Process.Id; }
+
+    private static void Send(Key key, bool up)
+    {
+        var vk = (byte)KeyInterop.VirtualKeyFromKey(key);
+        var extended = key is Key.Left or Key.Right or Key.Up or Key.Down
+            or Key.Home or Key.End or Key.PageUp or Key.PageDown
+            or Key.Delete or Key.Apps;
+        keybd_event(vk, 0, (extended ? 1u : 0) | (up ? 2u : 0), 0);
+    }
+
+    private struct Point { public int X, Y; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int processId);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, nuint extra);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, nuint extra);
 
     public JsonDocument ReadLibrary() => JsonDocument.Parse(File.ReadAllText(Path.Combine(DataDir, "library.json")));
 

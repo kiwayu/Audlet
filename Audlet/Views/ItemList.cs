@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -13,6 +14,17 @@ public sealed class ItemList : ItemsControl
 {
     // A plain list: the usual peer would put each entry inside a data item of its own, named by its container.
     protected override AutomationPeer OnCreateAutomationPeer() => new ListPeer(this);
+
+    // The focused card stays made while the page scrolls far from it, but its neighbours do not; an arrow brings it back
+    // into view first, as a list box does, so the arrow has neighbours to move to.
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down) || e.OriginalSource is not ListEntry entry) return;
+        entry.BringIntoView();
+        UpdateLayout();   // the scroll, then the cards it brings into view
+        UpdateLayout();
+    }
 
     private sealed class ListPeer(ItemList owner) : FrameworkElementAutomationPeer(owner)
     {

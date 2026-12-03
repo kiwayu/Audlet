@@ -1,4 +1,5 @@
 using System.Windows.Automation;
+using System.Windows.Input;
 
 namespace Audlet.Tests.E2E;
 
@@ -56,5 +57,60 @@ public class LibraryTests
         Assert.Equal(0, app.CountByAutomationId("CardTitle"));
         app.SelectNav("All books");
         Assert.Equal("Library", app.WaitForText("Heading", t => t == "Library"));
+    }
+
+    // These press real keys and click, so they need this app in the foreground of an unlocked desktop that nobody is
+    // using; they run only when asked for, with --filter Category=E2E-Keys.
+    [Trait("Category", "E2E-Keys")]
+    public class Keys
+    {
+        // Sixty books after the three on disk, so the cards run several screens down. Their files are not there, so they
+        // show as missing, which changes nothing here. The three on disk come first, by title, once the scan has found them.
+        private static AppSession OpenLongLibrary()
+        {
+            var app = new AppSession();
+            try
+            {
+                var books = Enumerable.Range(1, 60).Select(i => new
+                {
+                    id = Path.Combine(app.LibraryDir, $"Zeta {i:00}"), title = $"Zeta {i:00}", author = "", breadcrumb = "",
+                    files = new[] { new { path = Path.Combine(app.LibraryDir, $"Zeta {i:00}", "01.wav"), durationSec = 10.0, title = "01" } },
+                    chapters = new[] { new { title = "01", fileIndex = 0, startSec = 0.0, endSec = 10.0 } },
+                    state = "New", addedUtc = "2026-09-20T00:00:00Z",
+                });
+                File.WriteAllText(Path.Combine(app.DataDir, "library.json"), System.Text.Json.JsonSerializer.Serialize(new { books }));
+                app.WriteSettings(new { rootFolders = new[] { app.LibraryDir } });
+                app.Launch();
+                app.WaitForName("Piranesi, New");   // the scan has finished
+                return app;
+            }
+            catch { app.Dispose(); throw; }
+        }
+
+        // The page of cards and how far down it is scrolled.
+        private static (AutomationElement Element, ScrollPattern Scroll) Page(AppSession app) =>
+            app.Root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ClassNameProperty, "ScrollViewer")).Cast<AutomationElement>()
+                .Select(e => (Element: e, Scroll: (ScrollPattern)e.GetCurrentPattern(ScrollPattern.Pattern))).First(p => p.Scroll.Current.VerticallyScrollable);
+
+        // A card the keyboard focused keeps focus while the page scrolls it far out of sight, so the arrows walk on from it.
+        [Fact]
+        public void TheFocusedCardKeepsFocusWhileThePageScrollsAwayFromIt()
+        {
+            using var app = OpenLongLibrary();
+            var page = Page(app);
+            app.Activate();
+            app.TabTo("Dune, New");
+
+            for (var i = 0; i < 4; i++)
+            {
+                var at = page.Scroll.Current.VerticalScrollPercent;
+                app.Press(Key.PageDown);
+                AppSession.WaitUntil(() => page.Scroll.Current.VerticalScrollPercent is var now && (now > at || now >= 100), "Page Down scrolling the page");
+            }
+            Assert.Equal("Dune, New", app.Focused().Current.Name);
+
+            var next = app.Move(Key.Right);
+            Assert.Equal(ControlType.ListItem, next.Current.ControlType);
+        }
     }
 }

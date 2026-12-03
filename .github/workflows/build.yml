@@ -22,7 +22,7 @@ jobs:
       - name: Build
         run: dotnet build -c Release
       - name: Unit tests
-        run: dotnet test -c Release --no-build --filter "Category!=E2E"
+        run: dotnet test -c Release --no-build --filter "Category!~E2E"
       - name: Check packages for known vulnerabilities
         shell: pwsh
         run: |
