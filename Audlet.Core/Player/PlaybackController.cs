@@ -73,7 +73,7 @@ public sealed partial class PlaybackController : ObservableObject
         _player.PitchSemitones = book.PitchSemitones;
         _player.SetEq(book.EqBands ?? _store.Settings.DefaultEqBands);
         // Close the book before, so nothing plays it or saves its place onto this one.
-        if (book.Files.Count == 0 || book.Missing) { _player.Close(); ShowToast("The files for this book are missing."); return; }
+        if (book.Files.Count == 0 || book.Missing) { _player.Close(); Refresh(); ShowToast("The files for this book are missing."); return; }
         if (!OpenFile(book.FileIndex, book.PositionSec)) return;
         if (play) Play();
     }
@@ -289,7 +289,8 @@ public sealed partial class PlaybackController : ObservableObject
 
     private void Refresh()
     {
-        PositionSec = _player.PositionSec;
+        if (_player.IsOpen) PositionSec = _player.PositionSec;
+        else if (CurrentBook is { } b) (FileIndex, PositionSec) = (b.FileIndex, b.PositionSec);   // nothing open: show where the book was left
         BookPositionSec = _timeline?.ToBookSec(FileIndex, PositionSec) ?? 0;
         var chapter = _timeline?.ChapterAt(FileIndex, PositionSec);
         if (chapter != CurrentChapter)
