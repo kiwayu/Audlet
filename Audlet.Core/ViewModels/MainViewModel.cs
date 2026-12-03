@@ -58,6 +58,9 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             var path = await UpdateChecker.DownloadInstallerAsync(Update, AppPaths.Root);
+            // The installer may end Audlet without the usual save on exit, so the place is saved first.
+            Controller.Pause();
+            Store.SaveNow();
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
             Update = null;
         }
