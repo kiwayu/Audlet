@@ -108,6 +108,7 @@ public partial class MainWindow : Window
             Slider { Name: "Seek" } => false,   // its arrows seek by the rewind step as shortcuts; its own step is 0.1 s
             Slider { Orientation: Orientation.Vertical } => key is Key.Up or Key.Down,
             Slider or GridSplitter => key is Key.Left or Key.Right,   // both splitters here resize columns; a row splitter would keep Up and Down instead
+            Border { DataContext: Book } => key is Key.Enter or Key.Space or Key.Left or Key.Right or Key.Up or Key.Down,   // a library card
             _ => false,
         };
         return kept ? null : Keybindings.ActionFor(s, KeyGestures.Format(key, mods));

@@ -96,6 +96,36 @@ public class ShortcutKeysTests
         Assert.Single(seek);
     }
 
+    private static object Card() => new Border { DataContext = new Book { Id = "card" } };
+
+    // A library card the keyboard reached opens on Enter or Space and moves to its neighbours with the arrows.
+    [Theory]
+    [InlineData(Key.Space)]
+    [InlineData(Key.Left)]
+    [InlineData(Key.Right)]
+    [InlineData(Key.Up)]
+    [InlineData(Key.Down)]
+    public void ALibraryCardTheKeyboardReachedKeepsSpaceAndTheArrows(Key key) =>
+        Assert.Null(Shortcut(new Settings(), key, ModifierKeys.None, Card));
+
+    [Fact]
+    public void ALibraryCardKeepsEnterEvenWhenEnterIsAShortcut()
+    {
+        var s = new Settings();
+        s.Keys["Bookmark"] = KeyGestures.Format(Key.Enter, ModifierKeys.None);   // Enter as Settings records it
+
+        Assert.Null(Shortcut(s, Key.Enter, ModifierKeys.None, Card));
+        Assert.Equal("Bookmark", Shortcut(s, Key.Enter, ModifierKeys.None, () => new Button()));
+    }
+
+    [Fact]
+    public void ALibraryCardLeavesOtherKeysModifiersAndClicksToTheShortcuts()
+    {
+        Assert.Equal("Bookmark", Shortcut(new Settings(), Key.B, ModifierKeys.None, Card));
+        Assert.Equal("BigForward", Shortcut(new Settings(), Key.Right, ModifierKeys.Shift, Card));
+        Assert.Equal("PlayPause", Shortcut(new Settings(), Key.Space, ModifierKeys.None, Card, byKeyboard: false));
+    }
+
     [Fact]
     public void AReboundShortcutStillRunsOverAFocusedControl()
     {

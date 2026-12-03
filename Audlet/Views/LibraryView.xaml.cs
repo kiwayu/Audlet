@@ -12,8 +12,17 @@ public partial class LibraryView : UserControl
 
     private void Cards_Upcoming(IReadOnlyList<object> items) => CoverImage.Prefetch(items.OfType<Book>().Select(b => b.CoverPath));
 
-    private void Card_Click(object sender, MouseButtonEventArgs e)
+    private void Card_Click(object sender, MouseButtonEventArgs e) => Open(sender);
+
+    private void Card_KeyDown(object sender, KeyEventArgs e)
     {
-        if (sender is Border { DataContext: Book book } && DataContext is LibraryViewModel vm) vm.OpenCommand.Execute(book);
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        Open(sender);
+        e.Handled = true;
+    }
+
+    private void Open(object card)
+    {
+        if (card is Border { DataContext: Book book } && DataContext is LibraryViewModel vm) vm.OpenCommand.Execute(book);
     }
 }

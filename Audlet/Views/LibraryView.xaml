@@ -14,6 +14,7 @@
         <c:SortName x:Key="SortName" />
         <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource GlassPanel}">
             <Setter Property="Width" Value="184" /><Setter Property="Margin" Value="0,0,16,16" /><Setter Property="Padding" Value="12" /><Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
             <Style.Triggers><DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger></Style.Triggers>
         </Style>
         <!-- One menu for every card: it reads the book from the card it opens on. -->
@@ -61,12 +62,13 @@
             <Button Grid.Column="4" Style="{StaticResource GlassButton}" Content="Rescan" Command="{Binding RescanCommand}" />
         </Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Books}" FocusVisualStyle="{StaticResource GlassFocusInset}">
+            <!-- The cards are one Tab stop; the arrow keys move between them. -->
+            <ItemsControl ItemsSource="{Binding Books}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                 <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Title}" /></Style></ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type m:Book}">
-                        <Border Style="{StaticResource Card}" MouseLeftButtonUp="Card_Click" ContextMenu="{StaticResource CardMenu}"
+                        <Border Style="{StaticResource Card}" MouseLeftButtonUp="Card_Click" KeyDown="Card_KeyDown" ContextMenu="{StaticResource CardMenu}"
                                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
                             <StackPanel>
                                 <Grid>
