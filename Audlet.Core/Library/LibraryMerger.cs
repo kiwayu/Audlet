@@ -5,7 +5,8 @@ namespace Audlet.Library;
 public static class LibraryMerger
 {
     // Books that are no longer found are kept as "missing" while their root is still configured (an unplugged drive),
-    // and dropped once the root itself has been removed from Settings.
+    // and dropped once the root itself has been removed from Settings, unless the listener would lose a place,
+    // bookmarks or history with them: those stay as missing. Removing a folder in Settings drops its books itself.
     public static void Merge(List<Book> existing, IReadOnlyList<Book> scanned, IEnumerable<string>? roots = null, IEnumerable<string>? looseFiles = null)
     {
         var rootList = roots?.ToList();
@@ -38,7 +39,7 @@ public static class LibraryMerger
         {
             if (seen.Contains(book.Id)) continue;
             var stillConfigured = rootList is null || looseSet.Contains(book.Id) || rootList.Any(r => IsUnder(book.Id, r));
-            if (stillConfigured) book.Missing = true;
+            if (stillConfigured || book.HasState()) book.Missing = true;
             else existing.Remove(book);
         }
     }

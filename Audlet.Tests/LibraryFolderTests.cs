@@ -100,6 +100,22 @@ public class LibraryFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task RemovingADroppedAudioFileInSettingsDropsItsBookEvenWithASavedPlace()
+    {
+        var file = Path.Combine(_dir, "Loose", "Emma.wav");
+        AppSession.WriteTone(file, 1, 600);
+        var store = Store();
+        var main = Main(store);
+        await main.AddDroppedAsync([file]);
+        store.Library.Books.Single().PositionSec = 0.5;
+
+        await new SettingsViewModel(main).RemoveLooseCommand.ExecuteAsync(file);
+
+        Assert.Empty(store.Library.Books);
+        Assert.Empty(store.Settings.LooseFiles);
+    }
+
+    [Fact]
     public async Task RemovingAFolderWhoseBooksHaveNoSavedStateAsksNothing()
     {
         var (store, main, folder, other) = await TwoFolders();

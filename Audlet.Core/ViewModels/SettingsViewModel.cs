@@ -101,7 +101,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         await _main.RescanAsync();
     }
 
-    [RelayCommand] private async Task RemoveLoose(string file) { S.LooseFiles.Remove(file); LooseFiles.Remove(file); await _main.RescanAsync(); }
+    [RelayCommand]
+    private async Task RemoveLoose(string file)
+    {
+        S.LooseFiles.Remove(file); LooseFiles.Remove(file);
+        _main.Store.Library.Books.RemoveAll(b => b.Id.Equals(file, StringComparison.OrdinalIgnoreCase) && !S.RootFolders.Any(r => LibraryMerger.IsUnder(b.Id, r)));
+        await _main.RescanAsync();
+    }
     [RelayCommand] private async Task Rescan() => await _main.RescanAsync();
 
     [RelayCommand]

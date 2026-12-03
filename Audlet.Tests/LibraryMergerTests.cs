@@ -27,6 +27,36 @@ public class LibraryMergerTests
         Assert.True(kept.Missing);
     }
 
+    // A rescan never takes listening state away; only removing the folder in Settings, after asking, does.
+    [Theory]
+    [InlineData("place")]
+    [InlineData("file")]
+    [InlineData("bookmark")]
+    [InlineData("history")]
+    [InlineData("character")]
+    [InlineData("listened")]
+    [InlineData("finished")]
+    public void ABookWithListeningStateIsKeptAsMissingWhenNoLibraryFolderHoldsIt(string state)
+    {
+        var book = B(@"C:\old\one", "1.mp3", "2.mp3");
+        switch (state)
+        {
+            case "place": book.PositionSec = 33; break;
+            case "file": book.FileIndex = 1; break;
+            case "bookmark": book.Bookmarks.Add(new Bookmark(0, 5, "", DateTime.UtcNow)); break;
+            case "history": book.History.Add(new HistoryEntry(HistoryKind.Seek, 0, 1, DateTime.UtcNow)); break;
+            case "character": book.Characters.Add(new Character("Paul", "")); break;
+            case "listened": book.ListenedSec = 60; break;
+            case "finished": book.State = BookState.Finished; break;
+        }
+        var existing = new List<Book> { book };
+
+        LibraryMerger.Merge(existing, [], roots: [@"D:\books"], looseFiles: []);
+
+        Assert.Same(book, Assert.Single(existing));
+        Assert.True(book.Missing);
+    }
+
     // One book folder dropped onto the window becomes a library folder, so the book's id is the library folder itself.
     [Theory]
     [InlineData(@"E:\Dune")]
