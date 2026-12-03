@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Audlet.ViewModels;
@@ -12,6 +13,8 @@ public partial class BookmarksView : UserControl
     {
         if (e.OriginalSource is not Button) Open(sender);
     }
+
+    private void Row_Invoked(object sender, RoutedEventArgs e) => Open(sender);
 
     private void Row_KeyDown(object sender, KeyEventArgs e)
     {

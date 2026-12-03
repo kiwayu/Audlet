@@ -13,6 +13,7 @@
         <c:PercentText x:Key="PercentText" />
         <c:SortName x:Key="SortName" />
         <c:BoolToVisibility x:Key="Vis" />
+        <c:CardName x:Key="CardName" />
         <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource GlassPanel}">
             <Setter Property="Width" Value="184" /><Setter Property="Margin" Value="0,0,16,16" /><Setter Property="Padding" Value="12" /><Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
@@ -67,13 +68,12 @@
         </Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <!-- The cards are one Tab stop; the arrow keys move between them. -->
-            <ItemsControl ItemsSource="{Binding Books}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
-                <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Title}" /></Style></ItemsControl.ItemContainerStyle>
+            <v:ItemList ItemsSource="{Binding Books}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type m:Book}">
-                        <Border Style="{StaticResource Card}" MouseLeftButtonUp="Card_Click" KeyDown="Card_KeyDown" ContextMenu="{StaticResource CardMenu}"
-                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                        <v:ListEntry Style="{StaticResource Card}" MouseLeftButtonUp="Card_Click" KeyDown="Card_KeyDown" Invoked="Card_Invoked" ContextMenu="{StaticResource CardMenu}"
+                                     AutomationProperties.Name="{Binding Converter={StaticResource CardName}}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
                             <StackPanel>
                                 <Grid>
                                     <Border Height="160" CornerRadius="4" Background="{DynamicResource GlassBorderBrush}">
@@ -99,10 +99,10 @@
                                     </TextBlock>
                                 </DockPanel>
                             </StackPanel>
-                        </Border>
+                        </v:ListEntry>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            </v:ItemList>
         </ScrollViewer>
     </DockPanel>
 </UserControl>

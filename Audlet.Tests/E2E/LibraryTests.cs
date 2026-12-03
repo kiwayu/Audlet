@@ -1,8 +1,27 @@
+using System.Windows.Automation;
+
 namespace Audlet.Tests.E2E;
 
 [Trait("Category", "E2E")]
 public class LibraryTests
 {
+    // A screen reader meets each card as an item of one list, named by its book and state, and can open it from there.
+    [Fact]
+    public void EachCardIsAListItemNamedByItsBookThatOpensIt()
+    {
+        using var app = new AppSession();
+        app.WriteSettings(new { rootFolders = new[] { app.LibraryDir } });
+        app.Launch();
+        var card = app.WaitForName("Dune, New");
+
+        Assert.Equal(ControlType.ListItem, card.Current.ControlType);
+        Assert.Equal(ControlType.List, TreeWalker.ControlViewWalker.GetParent(card).Current.ControlType);
+        ((InvokePattern)card.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        Assert.Equal("Dune", app.WaitForText("BookTitle", t => t == "Dune"));
+        app.WaitForText("Play", t => t == "Pause");
+        app.Invoke("Play");
+    }
+
     [Fact]
     public void FirstRunAsksForAFolder()
     {

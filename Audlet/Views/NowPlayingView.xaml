@@ -20,7 +20,7 @@
         <Style x:Key="Row" TargetType="Border">
             <Setter Property="Padding" Value="12,8" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Margin" Value="0,2" />
             <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
-            <EventSetter Event="MouseLeftButtonUp" Handler="Row_Click" /><EventSetter Event="KeyDown" Handler="Row_KeyDown" />
+            <EventSetter Event="MouseLeftButtonUp" Handler="Row_Click" /><EventSetter Event="KeyDown" Handler="Row_KeyDown" /><EventSetter Event="v:ListEntry.Invoked" Handler="Row_Invoked" />
             <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource GlassHoverBrush}" /></Trigger></Style.Triggers>
         </Style>
         <Style x:Key="Tab" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
@@ -51,11 +51,11 @@
                 <Grid>
                     <ScrollViewer x:Name="ChaptersPane" VerticalScrollBarVisibility="Auto">
                         <!-- Chapters and History are one Tab stop each, walked with Up and Down; a bookmark row and its delete button are a stop each. -->
-                        <ItemsControl ItemsSource="{Binding Chapters}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
-                            <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Chapter.Title}" /></Style></ItemsControl.ItemContainerStyle>
+                        <v:ItemList ItemsSource="{Binding Chapters}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ChapterRow}">
-                                    <Border>
+                                    <v:ListEntry>
+                                        <AutomationProperties.Name><MultiBinding StringFormat="{}{0} {1}"><Binding Path="Chapter.Title" /><Binding Path="Length" /></MultiBinding></AutomationProperties.Name>
                                         <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Row}"><Style.Triggers><DataTrigger Binding="{Binding IsCurrent}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></DataTrigger></Style.Triggers></Style></Border.Style>
                                         <Border.Resources>
                                             <Style TargetType="TextBlock"><Style.Triggers>
@@ -67,10 +67,10 @@
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Length}" Foreground="{DynamicResource GlassMutedBrush}" Margin="8,0,0,0" />
                                             <TextBlock Text="{Binding Chapter.Title}" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
-                                    </Border>
+                                    </v:ListEntry>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        </v:ItemList>
                     </ScrollViewer>
                     <DockPanel x:Name="BookmarksPane" Visibility="Collapsed">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -78,15 +78,11 @@
                             <TextBox AutomationProperties.Name="Bookmark note" Text="{Binding NewNote, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Bookmarks}" Focusable="False">
-                                <ItemsControl.ItemContainerStyle>
-                                    <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
-                                        <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Note" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding>
-                                    </Setter.Value></Setter></Style>
-                                </ItemsControl.ItemContainerStyle>
+                            <v:ItemList ItemsSource="{Binding Bookmarks}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type m:Bookmark}">
-                                        <Border Style="{StaticResource Row}">
+                                        <v:ListEntry Style="{StaticResource Row}">
+                                            <AutomationProperties.Name><MultiBinding StringFormat="{}{0} {1}"><Binding Path="Note" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding></AutomationProperties.Name>
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark"
                                                         Command="{Binding DataContext.DeleteBookmarkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
@@ -95,30 +91,26 @@
                                                     <TextBlock Foreground="{DynamicResource GlassMutedBrush}" FontSize="12"><Run Text="{Binding PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /><Run Text=" - file " /><Run Text="{Binding FileIndex, Mode=OneWay}" /></TextBlock>
                                                 </StackPanel>
                                             </DockPanel>
-                                        </Border>
+                                        </v:ListEntry>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            </v:ItemList>
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="HistoryPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding History}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
-                            <ItemsControl.ItemContainerStyle>
-                                <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
-                                    <MultiBinding StringFormat="{}{0} - {1}"><Binding Path="Kind" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding>
-                                </Setter.Value></Setter></Style>
-                            </ItemsControl.ItemContainerStyle>
+                        <v:ItemList ItemsSource="{Binding History}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type m:HistoryEntry}">
-                                    <Border Style="{StaticResource Row}">
+                                    <v:ListEntry Style="{StaticResource Row}">
+                                        <AutomationProperties.Name><MultiBinding StringFormat="{}{0} - {1}"><Binding Path="Kind" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding></AutomationProperties.Name>
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding AtUtc, Mode=OneWay, Converter={StaticResource LocalTime}}" Foreground="{DynamicResource GlassMutedBrush}" />
                                             <TextBlock><Run Text="{Binding Kind, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /></TextBlock>
                                         </DockPanel>
-                                    </Border>
+                                    </v:ListEntry>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        </v:ItemList>
                     </ScrollViewer>
                 </Grid>
             </DockPanel>

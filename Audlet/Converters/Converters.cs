@@ -36,9 +36,18 @@ public sealed class PositiveToVisibility : IValueConverter
 
 public sealed class PercentText : IMultiValueConverter
 {
-    public object Convert(object[] v, Type t, object p, CultureInfo c) =>
-        v.Length == 2 && v[0] is double pos && v[1] is double total && total > 0 ? Math.Clamp(Math.Round(pos / total * 100), 0, 100) + "%" : "";
+    public object Convert(object[] v, Type t, object p, CultureInfo c) => v.Length == 2 && v[0] is double pos && v[1] is double total ? Of(pos, total) : "";
+    public static string Of(double pos, double total) => total > 0 ? Math.Clamp(Math.Round(pos / total * 100), 0, 100) + "%" : "";
     public object[] ConvertBack(object v, Type[] t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+// What a library card shows, in words, for a screen reader: "Dune, Frank Herbert, Started 50%", and "missing" when the
+// card is faded because the book's files are gone.
+public sealed class CardName : IValueConverter
+{
+    public object Convert(object v, Type t, object p, CultureInfo c) => v is not Book b ? "" :
+        string.Join(", ", new[] { b.Title, b.Author, b.BookPositionSec > 0 ? $"{b.State} {PercentText.Of(b.BookPositionSec, b.TotalDurationSec)}".Trim() : $"{b.State}", b.Missing ? "missing" : "" }.Where(s => s.Length > 0));
+    public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
 public sealed class BoolToVisibility : IValueConverter

@@ -67,7 +67,7 @@ internal static class AppThread
 internal sealed class TestApp : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "wap-view-" + Guid.NewGuid().ToString("N"));
-    private readonly BassPlayer _player = new();
+    private readonly BassPlayer _player = new() { Volume = 0 };
     public AppStore Store { get; }
     public MainViewModel Main { get; }
 

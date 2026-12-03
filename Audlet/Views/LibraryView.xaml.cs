@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Audlet.Converters;
@@ -13,6 +14,7 @@ public partial class LibraryView : UserControl
     private void Cards_Upcoming(IReadOnlyList<object> items) => CoverImage.Prefetch(items.OfType<Book>().Select(b => b.CoverPath));
 
     private void Card_Click(object sender, MouseButtonEventArgs e) => Open(sender);
+    private void Card_Invoked(object sender, RoutedEventArgs e) => Open(sender);
 
     private void Card_KeyDown(object sender, KeyEventArgs e)
     {
