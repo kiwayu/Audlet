@@ -147,6 +147,27 @@ public class RescanTests : IDisposable
     });
 
     [Fact]
+    public async Task ARescanThatFailsDoesNotLeaveTheLibraryScanning()
+    {
+        AppSession.WriteTone(Path.Combine(Root, "Piranesi", "01.wav"), 1, 500);
+        var store = new AppStore(Data) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        store.Settings.RootFolders.Add(Root);
+        var vm = new MainViewModel(store, new PlaybackController(_player, store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new WpfShell());
+        var blocker = Directory.CreateDirectory(Path.Combine(Data, "library.json.tmp"));   // the save cannot write its file
+
+        await Assert.ThrowsAnyAsync<Exception>(vm.RescanAsync);
+
+        Assert.False(vm.IsScanning);
+        Assert.Equal("", vm.ScanStatus);
+        blocker.Delete();
+        await vm.RescanAsync();
+        var saved = new AppStore(Data);
+        saved.Load();
+        Assert.Equal("Piranesi", saved.Library.Books.Single().Title);
+    }
+
+    [Fact]
     public async Task ARescanStartedWhileOneRunsDoesNothing()
     {
         AppSession.WriteTone(Path.Combine(Root, "Piranesi", "01.wav"), 1, 500);

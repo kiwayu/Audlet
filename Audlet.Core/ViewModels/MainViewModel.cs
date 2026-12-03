@@ -80,29 +80,32 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (IsScanning) return;
         IsScanning = true;
-        var roots = Store.Settings.RootFolders.ToList();
-        var progress = new Progress<string>(p => ScanStatus = Path.GetFileName(p));
-        var loose = Store.Settings.LooseFiles.ToList();
-        var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
-        foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
+        try
         {
-            var queued = Store.Settings.Queue.FindIndex(id => id.Equals(from, StringComparison.OrdinalIgnoreCase));
-            if (queued >= 0) Store.Settings.Queue[queued] = to;
-            if (string.Equals(Store.Settings.LastBookId, from, StringComparison.OrdinalIgnoreCase)) Store.Settings.LastBookId = to;
-        }
-        SeriesInfo.Label(Store.Library.Books);
-        await Task.Run(() =>
-        {
-            foreach (var b in Store.Library.Books.Where(b => !b.Missing))
+            var roots = Store.Settings.RootFolders.ToList();
+            var progress = new Progress<string>(p => ScanStatus = Path.GetFileName(p));
+            var loose = Store.Settings.LooseFiles.ToList();
+            var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
+            foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
             {
-                // A cover path that no longer exists (the cache folder moved, or the file was cleaned up) is rebuilt.
-                if (b.CoverPath is not null && !File.Exists(b.CoverPath)) b.CoverPath = null;
-                b.CoverPath ??= Covers.Ensure(b);
+                var queued = Store.Settings.Queue.FindIndex(id => id.Equals(from, StringComparison.OrdinalIgnoreCase));
+                if (queued >= 0) Store.Settings.Queue[queued] = to;
+                if (string.Equals(Store.Settings.LastBookId, from, StringComparison.OrdinalIgnoreCase)) Store.Settings.LastBookId = to;
             }
-        });
-        // Written on a worker thread from a copy taken here, so the UI thread stays free and may change lists meanwhile.
-        await Store.SaveCopyAsync();
-        IsScanning = false; ScanStatus = "";
+            SeriesInfo.Label(Store.Library.Books);
+            await Task.Run(() =>
+            {
+                foreach (var b in Store.Library.Books.Where(b => !b.Missing))
+                {
+                    // A cover path that no longer exists (the cache folder moved, or the file was cleaned up) is rebuilt.
+                    if (b.CoverPath is not null && !File.Exists(b.CoverPath)) b.CoverPath = null;
+                    b.CoverPath ??= Covers.Ensure(b);
+                }
+            });
+            // Written on a worker thread from a copy taken here, so the UI thread stays free and may change lists meanwhile.
+            await Store.SaveCopyAsync();
+        }
+        finally { IsScanning = false; ScanStatus = ""; }
         FirstRun = Store.Settings.RootFolders.Count == 0 && Store.Settings.LooseFiles.Count == 0;
         LibraryChanged?.Invoke();
     }
