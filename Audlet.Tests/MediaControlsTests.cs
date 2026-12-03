@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Windows;
 using Windows.Media;
 using Audlet.Audio;
 using Audlet.Data;
@@ -27,9 +26,9 @@ public class MediaControlsTests : IDisposable
     }
 
     [Fact]
-    public void ABookWithNoCoverShowsNoCoverInTheMediaOverlay() => RescanTests.OnUiThread(async () =>
+    // MediaControls updates on the application's dispatcher, as in the app.
+    public void ABookWithNoCoverShowsNoCoverInTheMediaOverlay() => AppThread.Run(async () =>
     {
-        _ = new Application();   // MediaControls updates on the application's dispatcher, as in the app
         var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
         store.Load();
         var cover = Path.Combine(_dir, "cover.png");

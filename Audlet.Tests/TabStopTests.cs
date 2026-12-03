@@ -1,4 +1,5 @@
-using System.Xml.Linq;
+using System.Windows.Controls;
+using Audlet.ViewModels;
 using Audlet.Views;
 
 namespace Audlet.Tests;
@@ -6,10 +7,6 @@ namespace Audlet.Tests;
 // Tab stops only where a key does something: the frame around a page, the chapter marks and lists of buttons are passed over.
 public class TabStopTests
 {
-    private static readonly XNamespace Wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation", X = "http://schemas.microsoft.com/winfx/2006/xaml";
-
-    private static XDocument View(string name) => XDocument.Load(Path.Combine(ScreenReaderNameTests.AppFolder(), "Views", name));
-
     [Fact]
     public void TheChapterMarksAreNoTabStop() => RescanTests.OnUiThread(() =>
     {
@@ -18,20 +15,25 @@ public class TabStopTests
     });
 
     [Fact]
-    public void TheFrameAroundEachPageIsNoTabStop()
+    public void TheFrameAroundEachPageIsNoTabStop() => AppThread.Run(() =>
     {
-        var frame = View("MainWindow.xaml").Descendants(Wpf + "ContentControl").Single(e => (string?)e.Attribute(X + "Name") == "Content");
+        var frame = (ContentControl)new MainWindow().FindName("Content");
 
-        Assert.Equal("False", (string?)frame.Attribute("Focusable"));
-    }
+        Assert.False(frame.Focusable);
+        return Task.CompletedTask;
+    });
 
     // Their Remove and shortcut buttons are the stops.
     [Fact]
-    public void TheListsInSettingsAreNoTabStops()
+    public void TheListsInSettingsAreNoTabStops() => AppThread.Run(() =>
     {
-        var lists = View("SettingsView.xaml").Descendants(Wpf + "ItemsControl").ToList();
+        using var app = new TestApp();
+        var view = new SettingsView { DataContext = new SettingsViewModel(app.Main) };
+        AppThread.Layout(view, 1000, 2700);
 
+        var lists = AppThread.Descendants(view).Where(d => d.GetType() == typeof(ItemsControl)).Cast<ItemsControl>().ToList();
         Assert.Equal(4, lists.Count);
-        Assert.All(lists, l => Assert.Equal("False", (string?)l.Attribute("Focusable")));
-    }
+        Assert.All(lists, l => Assert.False(l.Focusable));
+        return Task.CompletedTask;
+    });
 }
