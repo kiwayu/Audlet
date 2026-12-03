@@ -12,6 +12,7 @@ public partial class App : Application
 {
     private PlaybackController? _controller;
     private MainViewModel? _vm;
+    private SingleInstance? _instance;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -19,6 +20,9 @@ public partial class App : Application
         DispatcherUnhandledException += (_, a) => ErrorLog.Write(AppPaths.Root, "ui", a.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, a) => { if (a.ExceptionObject is Exception ex) ErrorLog.Write(AppPaths.Root, "app", ex); };
         TaskScheduler.UnobservedTaskException += (_, a) => { ErrorLog.Write(AppPaths.Root, "task", a.Exception); a.SetObserved(); };
+        // Close to tray is on by default, so a second launch from the Start menu is common; it shows this copy instead.
+        _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10));
+        if (_instance is null) { Shutdown(); return; }
         var missing = NativeLibraries.Missing();
         if (missing.Count > 0)
         {
@@ -42,6 +46,7 @@ public partial class App : Application
         var window = new MainWindow { DataContext = _vm };
         MainWindow = window;
         window.Show();
+        _instance.OnShowRequested(() => Dispatcher.BeginInvoke(window.Restore));
         if (store.Settings.LastBookId is { } id && store.Library.Books.FirstOrDefault(b => b.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } last)
         {
             _controller.LoadBook(last, play: false);
@@ -54,6 +59,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _controller?.Shutdown();
+        _instance?.Dispose();   // after the last save, so a copy waiting to start reads it
         base.OnExit(e);
     }
 }
