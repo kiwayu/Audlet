@@ -71,6 +71,21 @@ public class CoverCacheTests : IDisposable
         Assert.Empty(Directory.GetFiles(Path.Combine(_dir, "covers"), "*.part"));
     }
 
+    // Another program holding the file, or a permission the user lacks; the scan that asks must go on.
+    [Fact]
+    public void AnUnreadableFolderCoverFallsBackToEmbedded()
+    {
+        var bookDir = Path.Combine(_dir, "locked");
+        var cover = MakePng(bookDir, "cover.png", 200);
+        File.WriteAllText(Path.Combine(bookDir, "01.mp3"), "");
+        var good = File.ReadAllBytes(MakePng(_dir, "embedded.png", 200));
+        var cache = new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec(), embedded: _ => good);
+        var book = new Book { Id = bookDir, Files = [new AudioFile(Path.Combine(bookDir, "01.mp3"), 1, "x")] };
+
+        using (new FileStream(cover, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.NotNull(cache.Ensure(book));
+    }
+
     [Fact]
     public void NoImageGivesNull()
     {

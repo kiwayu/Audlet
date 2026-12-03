@@ -43,8 +43,15 @@ public sealed class CoverCache
 
     private IEnumerable<byte[]> Candidates(Book book)
     {
-        if (Directory.Exists(book.Id) && AudioExtensions.PickCoverFile(book.Id) is { } file) yield return File.ReadAllBytes(file);
+        if (Directory.Exists(book.Id) && AudioExtensions.PickCoverFile(book.Id) is { } file && ReadOrNull(file) is { } bytes) yield return bytes;
         if (book.Files.Count > 0 && _embedded(book.Files[0].Path) is { } embedded) yield return embedded;
+    }
+
+    // A cover another program holds, or one the user may not read, is passed over like a damaged one.
+    private static byte[]? ReadOrNull(string file)
+    {
+        try { return File.ReadAllBytes(file); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     public void Replace(Book book, string imagePath) => Save(_codec.ToJpeg(imagePath, MaxSide), PathFor(book));
