@@ -243,6 +243,25 @@ public sealed class AppSession : IDisposable
         bool Done() { try { return done(); } catch (ElementNotAvailableException) { return false; } }
     }
 
+    // Brings the window back from the tray as a click on its icon does, through UI Automation alone: the shell's button
+    // for hidden icons, then the icon named after this app and the book this test plays. That button is looked for by its
+    // English name, so a shell that shows neither it nor the icon skips the test instead of failing it.
+    public void ShowFromTray(string book)
+    {
+        var windows = AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition).Cast<AutomationElement>();
+        AutomationElement? Find(Func<string, bool> name) => windows.Where(w => w.Current.ClassName is "Shell_TrayWnd" or "TopLevelWindowForOverflowXamlIsland")
+            .SelectMany(w => w.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)).Cast<AutomationElement>())
+            .FirstOrDefault(b => name(b.Current.Name));
+        var more = Find(n => n.StartsWith($"Audlet {book} - ")) is null ? Find(n => n == "Show Hidden Icons") : null;
+        if (more is not null) ((InvokePattern)more.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        AutomationElement? icon = null;
+        for (var i = 0; i < 20 && icon is null; i++) { windows = AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition).Cast<AutomationElement>(); icon = Find(n => n.StartsWith($"Audlet {book} - ")); if (icon is null) Thread.Sleep(200); }
+        if (icon is null && more is null) throw new SkipException($"The taskbar shows neither the tray icon for {book} nor a button named \"Show Hidden Icons\", the English name this test looks for, so the window cannot be brought back from the tray here.");
+        ((InvokePattern)(icon ?? throw new TimeoutException("No tray icon for " + book)).GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        for (var i = 0; i < 25 && !IsWindowVisible((IntPtr)Root.Current.NativeWindowHandle); i++) Thread.Sleep(200);
+        if (!IsWindowVisible((IntPtr)Root.Current.NativeWindowHandle)) throw new TimeoutException("The window did not come back from the tray.");
+    }
+
     private bool OwnsForeground() { GetWindowThreadProcessId(GetForegroundWindow(), out var owner); return owner == Process.Id; }
 
     private static void Send(Key key, bool up)
@@ -256,6 +275,7 @@ public sealed class AppSession : IDisposable
 
     private struct Point { public int X, Y; }
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int processId);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
