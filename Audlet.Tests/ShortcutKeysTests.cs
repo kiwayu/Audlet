@@ -2,6 +2,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Xml.Linq;
 using Audlet.Models;
+using Audlet.ViewModels;
 using Audlet.Views;
 
 namespace Audlet.Tests;
@@ -124,6 +125,44 @@ public class ShortcutKeysTests
         Assert.Equal("Bookmark", Shortcut(new Settings(), Key.B, ModifierKeys.None, Card));
         Assert.Equal("BigForward", Shortcut(new Settings(), Key.Right, ModifierKeys.Shift, Card));
         Assert.Equal("PlayPause", Shortcut(new Settings(), Key.Space, ModifierKeys.None, Card, byKeyboard: false));
+    }
+
+    private static object Row(object data) => new Border { DataContext = data };
+    private static readonly ChapterRow ChapterData = new(new Chapter("One", 0, 0, 10), 0, "0:10", false, false);
+    private static readonly HistoryEntry HistoryData = new(HistoryKind.Seek, 0, 4, DateTime.UnixEpoch);
+    private static readonly Bookmark BookmarkData = new(0, 4, "Note", DateTime.UnixEpoch);
+
+    // A Chapters or History row the keyboard reached walks its list with Up and Down.
+    [Theory]
+    [InlineData(Key.Up, null)]
+    [InlineData(Key.Down, null)]
+    [InlineData(Key.Space, "PlayPause")]
+    [InlineData(Key.Left, "Rewind")]
+    [InlineData(Key.B, "Bookmark")]
+    public void AChapterOrHistoryRowKeepsUpAndDown(Key key, string? action)
+    {
+        Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Row(ChapterData)));
+        Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Row(HistoryData)));
+    }
+
+    // A bookmark row shares Tab with its delete button, so Up and Down stay speed keys there.
+    [Theory]
+    [InlineData(Key.Up, "SpeedUp")]
+    [InlineData(Key.Down, "SpeedDown")]
+    [InlineData(Key.Space, "PlayPause")]
+    public void ABookmarkRowLeavesTheArrowsToTheShortcuts(Key key, string action) =>
+        Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Row(BookmarkData)));
+
+    // Enter jumps to the row, also when a shortcut uses Enter; after a click it is the shortcut again.
+    [Fact]
+    public void EveryRowKeepsEnterEvenWhenEnterIsAShortcut()
+    {
+        var s = new Settings();
+        s.Keys["Bookmark"] = KeyGestures.Format(Key.Enter, ModifierKeys.None);
+
+        foreach (var data in new object[] { ChapterData, HistoryData, BookmarkData, new BookmarkRow(new Book { Id = "b" }, BookmarkData) })
+            Assert.Null(Shortcut(s, Key.Enter, ModifierKeys.None, () => Row(data)));
+        Assert.Equal("Bookmark", Shortcut(s, Key.Enter, ModifierKeys.None, () => Row(ChapterData), byKeyboard: false));
     }
 
     [Fact]

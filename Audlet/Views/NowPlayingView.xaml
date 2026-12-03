@@ -19,7 +19,8 @@
         <c:FractionOfWidth x:Key="FractionOfWidth" />
         <Style x:Key="Row" TargetType="Border">
             <Setter Property="Padding" Value="12,8" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Margin" Value="0,2" />
-            <EventSetter Event="MouseLeftButtonUp" Handler="Row_Click" />
+            <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
+            <EventSetter Event="MouseLeftButtonUp" Handler="Row_Click" /><EventSetter Event="KeyDown" Handler="Row_KeyDown" />
             <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource GlassHoverBrush}" /></Trigger></Style.Triggers>
         </Style>
         <Style x:Key="Tab" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
@@ -49,7 +50,8 @@
                 </UniformGrid>
                 <Grid>
                     <ScrollViewer x:Name="ChaptersPane" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Chapters}" FocusVisualStyle="{StaticResource GlassFocusInset}">
+                        <!-- Chapters and History are one Tab stop each, walked with Up and Down; a bookmark row and its delete button are a stop each. -->
+                        <ItemsControl ItemsSource="{Binding Chapters}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                             <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Chapter.Title}" /></Style></ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ChapterRow}">
@@ -76,7 +78,7 @@
                             <TextBox AutomationProperties.Name="Bookmark note" Text="{Binding NewNote, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Bookmarks}">
+                            <ItemsControl ItemsSource="{Binding Bookmarks}" Focusable="False">
                                 <ItemsControl.ItemContainerStyle>
                                     <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                         <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Note" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding>
@@ -100,7 +102,7 @@
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="HistoryPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding History}">
+                        <ItemsControl ItemsSource="{Binding History}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                             <ItemsControl.ItemContainerStyle>
                                 <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                     <MultiBinding StringFormat="{}{0} - {1}"><Binding Path="Kind" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding>

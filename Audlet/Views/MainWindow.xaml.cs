@@ -109,6 +109,8 @@ public partial class MainWindow : Window
             Slider { Orientation: Orientation.Vertical } => key is Key.Up or Key.Down,
             Slider or GridSplitter => key is Key.Left or Key.Right,   // both splitters here resize columns; a row splitter would keep Up and Down instead
             Border { DataContext: Book } => key is Key.Enter or Key.Space or Key.Left or Key.Right or Key.Up or Key.Down,   // a library card
+            Border { DataContext: ChapterRow or HistoryEntry } => key is Key.Enter or Key.Up or Key.Down,   // a row of a list the arrow keys walk
+            Border => key == Key.Enter,   // a bookmark row: Tab walks it and its delete button
             _ => false,
         };
         return kept ? null : Keybindings.ActionFor(s, KeyGestures.Format(key, mods));

@@ -61,6 +61,7 @@ public partial class NowPlayingView : UserControl
 
     // A click on a row's own delete button deletes; anywhere else on the row jumps there.
     private void Row_Click(object s, MouseButtonEventArgs e) { if (e.OriginalSource is not Button) Jump(((FrameworkElement)s).DataContext); }
+    private void Row_KeyDown(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { Jump(((FrameworkElement)s).DataContext); e.Handled = true; } }
 
     private void Jump(object row)
     {
