@@ -11,6 +11,7 @@
         <c:NullToVisibility x:Key="NotNull" />
         <c:PositiveToVisibility x:Key="Started" />
         <c:PercentText x:Key="PercentText" />
+        <c:SortName x:Key="SortName" />
         <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource GlassPanel}">
             <Setter Property="Width" Value="184" /><Setter Property="Margin" Value="0,0,16,16" /><Setter Property="Padding" Value="12" /><Setter Property="Cursor" Value="Hand" />
             <Style.Triggers><DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger></Style.Triggers>
@@ -50,16 +51,11 @@
                 </TextBlock>
             </Grid>
             <ComboBox Grid.Column="2" AutomationProperties.Name="Sort by" Width="150" Margin="0,0,12,0" ItemsSource="{Binding SortModes}" SelectedItem="{Binding Sort}" VerticalAlignment="Center">
-                <!-- Sort names in words, not code names. -->
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock x:Name="Name" Text="{Binding}" />
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding}" Value="RecentlyPlayed"><Setter TargetName="Name" Property="Text" Value="Recently played" /></DataTrigger>
-                            <DataTrigger Binding="{Binding}" Value="DateAdded"><Setter TargetName="Name" Property="Text" Value="Date added" /></DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
+                <!-- Sort names in words, not code names, on screen and to a screen reader alike. -->
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource SortName}}" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Converter={StaticResource SortName}}" /></Style>
+                </ComboBox.ItemContainerStyle>
             </ComboBox>
             <Button Grid.Column="3" Style="{StaticResource GlassButton}" Content="New folder..." Command="{Binding NewFolderCommand}" Margin="0,0,8,0" />
             <Button Grid.Column="4" Style="{StaticResource GlassButton}" Content="Rescan" Command="{Binding RescanCommand}" />

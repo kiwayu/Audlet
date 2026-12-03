@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using Audlet.Library;
+using Audlet.Models;
 using Audlet.ViewModels;
 
 namespace Audlet.Converters;
@@ -85,6 +86,12 @@ public sealed class SleepGlyph : IValueConverter
 public sealed class LockGlyph : IValueConverter
 {
     public object Convert(object v, Type t, object p, CultureInfo c) => v is true ? "Unlock" : "Lock";
+    public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+public sealed class SortName : IValueConverter
+{
+    public object Convert(object v, Type t, object p, CultureInfo c) => v switch { SortMode.RecentlyPlayed => "Recently played", SortMode.DateAdded => "Date added", _ => $"{v}" };
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 

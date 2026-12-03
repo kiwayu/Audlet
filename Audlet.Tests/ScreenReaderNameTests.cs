@@ -43,14 +43,14 @@ public class ScreenReaderNameTests
                 if (!Named(e, styles) && (Inputs.Contains(e.Name.LocalName) || !HasText(e, doc))) missing.Add(Where(e));
             }
 
-            // Shortcut: ComboBox items are left out, as naming them takes an item style that can change their theme look; the Characters import list reads Audlet.Models.Book, so add them when that list matters.
-            foreach (var list in doc.Descendants().Where(e => e.Name == Wpf + "ItemsControl" || e.Name == Wpf + "ListBox"))
+            // An item shown through a template or one of its properties is otherwise announced by its type name or code name.
+            foreach (var list in doc.Descendants().Where(e => e.Name == Wpf + "ItemsControl" || e.Name == Wpf + "ListBox" || e.Name == Wpf + "ComboBox"))
             {
                 var template = list.Element(Wpf + (list.Name.LocalName + ".ItemTemplate"))?.Elements().First();
-                if (template is null || (string?)list.Attribute("IsHitTestVisible") == "False") continue;
+                if ((template is null && list.Attribute("DisplayMemberPath") is null) || (string?)list.Attribute("IsHitTestVisible") == "False") continue;
                 checkedCount++;
                 // An item that is one control is announced by that control, checked above.
-                if (Controls.Contains(template.Elements().First(c => !c.Name.LocalName.Contains('.')).Name.LocalName)) continue;
+                if (template is not null && Controls.Contains(template.Elements().First(c => !c.Name.LocalName.Contains('.')).Name.LocalName)) continue;
                 var itemName = list.Element(Wpf + (list.Name.LocalName + ".ItemContainerStyle"))?.Descendants(Wpf + "Setter")
                     .Any(s => (string?)s.Attribute("Property") == "AutomationProperties.Name") == true;
                 if (!itemName) missing.Add(Where(list) + " items");

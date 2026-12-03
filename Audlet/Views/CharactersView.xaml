@@ -23,7 +23,9 @@
         <Button Style="{StaticResource GlassButton}" Margin="0,6,0,0" Content="Add" Command="{Binding AddCommand}" />
         <DockPanel Margin="0,12,0,0">
             <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Import" Command="{Binding ImportCommand}" Margin="6,0,0,0" />
-            <ComboBox AutomationProperties.Name="Book to import from" ItemsSource="{Binding FinishedBooks}" DisplayMemberPath="Title" SelectedItem="{Binding ImportSource}" />
+            <ComboBox AutomationProperties.Name="Book to import from" ItemsSource="{Binding FinishedBooks}" DisplayMemberPath="Title" SelectedItem="{Binding ImportSource}">
+                <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}" /></Style></ComboBox.ItemContainerStyle>
+            </ComboBox>
         </DockPanel>
     </StackPanel>
 </UserControl>
