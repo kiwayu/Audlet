@@ -19,6 +19,65 @@ public class LibraryScannerTests : IDisposable
 
     private static FileMeta Meta(string path) => new(60, Path.GetFileNameWithoutExtension(path), null, "Author", []);
 
+    // A drive chosen as the library folder holds folders the user may not read, such as System Volume Information.
+    [Fact]
+    public void AnUnreadableFolderIsPassedOverAndTheRestIsScanned()
+    {
+        Touch("Dune", "01.mp3");
+        Touch("Locked", "Emma", "01.mp3");
+        var locked = new DirectoryInfo(Path.Combine(_root, "Locked"));
+        var acl = locked.GetAccessControl();
+        var deny = new System.Security.AccessControl.FileSystemAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+            System.Security.AccessControl.FileSystemRights.ListDirectory, System.Security.AccessControl.AccessControlType.Deny);
+        acl.AddAccessRule(deny);
+        locked.SetAccessControl(acl);
+        try
+        {
+            Assert.Equal(["Dune"], new LibraryScanner(Meta).Scan([_root]).Select(b => b.Title));
+        }
+        finally
+        {
+            acl.RemoveAccessRule(deny);
+            locked.SetAccessControl(acl);
+        }
+    }
+
+    [Fact]
+    public void AFolderThatGoesAwayDuringTheScanIsPassedOver()
+    {
+        Touch("A", "01.mp3"); Touch("B", "01.mp3"); Touch("C", "01.mp3");
+        var scanner = new LibraryScanner(path =>
+        {
+            if (path.Contains(@"\A\")) Directory.Delete(Path.Combine(_root, "B"), true);   // a network drop or another program
+            return Meta(path);
+        });
+
+        Assert.Equal(["A", "C"], scanner.Scan([_root]).Select(b => b.Title));
+    }
+
+    [Theory]
+    [InlineData("$RECYCLE.BIN")]
+    [InlineData("System Volume Information")]
+    public void TheRecycleBinAndSystemFolderOnADriveAreNotScanned(string name)
+    {
+        Touch("Dune", "01.mp3");
+        Touch(name, "S-1-5-21", "$R1.mp3");
+        File.SetAttributes(Path.Combine(_root, name), FileAttributes.Hidden | FileAttributes.System | FileAttributes.Directory);
+
+        Assert.Equal(["Dune"], new LibraryScanner(Meta).Scan([_root]).Select(b => b.Title));
+    }
+
+    // A share with Samba's "map system", or a folder given its own icon in Explorer, marks book folders System.
+    [Fact]
+    public void ABookFolderMarkedSystemIsScanned()
+    {
+        Touch("Dune", "01.mp3");
+        Touch("Emma", "01.mp3");
+        File.SetAttributes(Path.Combine(_root, "Emma"), FileAttributes.System | FileAttributes.Directory);
+
+        Assert.Equal(["Dune", "Emma"], new LibraryScanner(Meta).Scan([_root]).Select(b => b.Title));
+    }
+
     [Fact]
     public void FolderWithAudioIsOneBookIncludingSubfolders()
     {

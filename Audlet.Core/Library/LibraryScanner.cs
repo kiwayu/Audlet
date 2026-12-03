@@ -7,6 +7,11 @@ public sealed record FileMeta(double DurationSec, string? Title, string? Album, 
 public sealed class LibraryScanner
 {
     private static readonly System.Text.RegularExpressions.Regex DiscPart = new(@"^(cd|disc|disk|part|vol|volume)\s*[-_.]?\s*\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    // A folder the user may not read is passed over. Nothing is skipped by attribute: a Samba share or a folder with its own
+    // icon marks book folders System, and hidden ones were always scanned. A drive's own folders are skipped by name.
+    private static readonly EnumerationOptions Here = new() { IgnoreInaccessible = true, AttributesToSkip = 0 };
+    private static readonly EnumerationOptions Below = new() { IgnoreInaccessible = true, AttributesToSkip = 0, RecurseSubdirectories = true };
+    private static readonly HashSet<string> DriveFolders = new(["$RECYCLE.BIN", "System Volume Information"], StringComparer.OrdinalIgnoreCase);
     private readonly Func<string, FileMeta> _readMeta;
 
     public LibraryScanner(Func<string, FileMeta> readMeta) => _readMeta = readMeta;
@@ -17,20 +22,28 @@ public sealed class LibraryScanner
         foreach (var root in roots.Where(Directory.Exists))
             Walk(root, root, books, progress);
         foreach (var file in (looseFiles ?? []).Where(f => File.Exists(f) && AudioExtensions.IsAudio(f)))
-            books.Add(Build(Path.GetDirectoryName(file)!, file, [file], Directory.EnumerateFiles(Path.GetDirectoryName(file)!).ToList(), progress));
+            Passable(() => books.Add(Build(Path.GetDirectoryName(file)!, file, [file], Directory.EnumerateFiles(Path.GetDirectoryName(file)!, "*", Here).ToList(), progress)));
         return books;
     }
 
-    private void Walk(string root, string folder, List<Book> books, IProgress<string>? progress)
+    // A folder that goes away during the scan (another program, or a network drop) leaves its books unfound, which the
+    // merge keeps as missing; the rest of the scan goes on.
+    private static void Passable(Action scan)
     {
-        var listing = Directory.EnumerateFiles(folder).ToList();
+        try { scan(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    private void Walk(string root, string folder, List<Book> books, IProgress<string>? progress) => Passable(() =>
+    {
+        var listing = Directory.EnumerateFiles(folder, "*", Here).ToList();
         var files = listing.Where(AudioExtensions.IsAudio).OrderBy(f => f, NaturalComparer.Instance).ToList();
-        var subs = Directory.EnumerateDirectories(folder).OrderBy(d => d, NaturalComparer.Instance).ToList();
+        var subs = Directory.EnumerateDirectories(folder, "*", Here).Where(d => !DriveFolders.Contains(Path.GetFileName(d))).OrderBy(d => d, NaturalComparer.Instance).ToList();
         var subsWithAudio = subs.Where(HasAudioBelow).ToList();
 
         // Shortcut: a folder holding only CD1/CD2-style sub-folders is one book; any other layout needs a manual merge later
         var discParts = files.Count == 0 && subsWithAudio.Count > 0 &&
-                        subsWithAudio.All(d => DiscPart.IsMatch(Path.GetFileName(d)) && !Directory.EnumerateDirectories(d).Any(HasAudioBelow));
+                        subsWithAudio.All(d => DiscPart.IsMatch(Path.GetFileName(d)) && !Directory.EnumerateDirectories(d, "*", Here).Any(HasAudioBelow));
         if ((files.Count > 0 && subsWithAudio.Count == 0) || discParts)
         {
             // With no audio in any sub-folder, the audio below this folder is exactly its own files, already listed and sorted.
@@ -41,13 +54,13 @@ public sealed class LibraryScanner
             books.Add(Build(root, file, [file], listing, progress));
         foreach (var sub in subsWithAudio)
             Walk(root, sub, books, progress);
-    }
+    });
 
     private static bool HasAudioBelow(string folder) =>
-        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Any(AudioExtensions.IsAudio);
+        Directory.EnumerateFiles(folder, "*", Below).Any(AudioExtensions.IsAudio);
 
     private static IEnumerable<string> AllAudioBelow(string folder) =>
-        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(AudioExtensions.IsAudio)
+        Directory.EnumerateFiles(folder, "*", Below).Where(AudioExtensions.IsAudio)
             .OrderBy(f => f, NaturalComparer.Instance);
 
     // siblings: the files directly in the folder that holds the book's companions (the book folder, or a file book's folder).
