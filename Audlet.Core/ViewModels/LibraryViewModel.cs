@@ -82,10 +82,13 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private async Task RelocateAsync(Book b, Func<Book, string> move)
     {
         var wasLoose = _main.Store.Settings.LooseFiles.Contains(b.Id, StringComparer.OrdinalIgnoreCase);
+        var roots = _main.Store.Settings.RootFolders;
+        var asRoot = roots.FindIndex(r => r.TrimEnd(Path.DirectorySeparatorChar).Equals(b.Id, StringComparison.OrdinalIgnoreCase));   // a dropped book folder
         var oldId = b.Id;
         try { move(b); }
         catch (Exception ex) { _main.ShowToast(ex.Message); return; }
         if (wasLoose) { _main.Store.Settings.LooseFiles.Remove(oldId); _main.Store.Settings.LooseFiles.Add(b.Id); }
+        if (asRoot >= 0) roots[asRoot] = b.Id;
         if (_main.Store.Settings.LastBookId == oldId) _main.Store.Settings.LastBookId = b.Id;
         _main.Store.SaveSoon();
         await _main.RescanAsync();
