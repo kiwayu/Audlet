@@ -78,3 +78,5 @@ The Windows media keys and the media overlay also control playback.
 Audio playback uses [BASS](https://www.un4seen.com/) and its add-ons from Un4seen Developments, which are free for non-commercial use. Speed control uses BASS_FX, which includes the [SoundTouch](https://www.surina.net/soundtouch/) library by Olli Parviainen. Tags are read with [Audio Tools Library](https://github.com/Zeugma440/atldotnet).
 
 Audlet itself is released under the MIT licence; see `LICENSE`.
+
+The licences of the software Audlet uses are in `THIRD-PARTY-NOTICES.txt`, which the installer puts beside the app.
