@@ -13,13 +13,24 @@ public partial class App : Application
     private PlaybackController? _controller;
     private MainViewModel? _vm;
     private SingleInstance? _instance;
+    private AppStore? _store;   // set once loaded: a save before that would write an empty library over the real one
+    private bool _started, _toldOfError;
+    private readonly HashSet<string> _errors = [];   // the errors of this run, so a repeating one is saved for and written once
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        DispatcherUnhandledException += (_, a) => ErrorLog.Write(AppPaths.Root, "ui", a.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, a) => { if (a.ExceptionObject is Exception ex) ErrorLog.Write(AppPaths.Root, "app", ex); };
-        TaskScheduler.UnobservedTaskException += (_, a) => { ErrorLog.Write(AppPaths.Root, "task", a.Exception); a.SetObserved(); };
+        DispatcherUnhandledException += (_, a) =>
+        {
+            var message = ErrorLog.WriteAndSave(AppPaths.Root, "ui", a.Exception, SaveOnUiThread(), _errors);
+            if (!_started) return;   // an error while starting still ends the app, as there is nothing yet to keep running
+            a.Handled = true;
+            if (_toldOfError) return;
+            _toldOfError = true;
+            MessageBox.Show(message, "Audlet", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, a) => { if (a.ExceptionObject is Exception ex) ErrorLog.WriteAndSave(AppPaths.Root, "app", ex, SaveOnUiThread(), _errors); };
+        TaskScheduler.UnobservedTaskException += (_, a) => { ErrorLog.WriteAndSave(AppPaths.Root, "task", a.Exception, SaveOnUiThread(), _errors); a.SetObserved(); };
         // Close to tray is on by default, so a second launch from the Start menu is common; it shows this copy instead.
         _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10));
         if (_instance is null) { Shutdown(); return; }
@@ -35,6 +46,7 @@ public partial class App : Application
         AppPaths.MigrateLegacy();
         var store = new AppStore(AppPaths.Root);
         store.Load();
+        _store = store;
         try { Backup.Daily(AppPaths.Root, DateTime.Today, store.Settings.BackupFolder); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "backup", ex); }
         ThemeService.Start(() => store.Settings.Theme);
         var player = new BassPlayer();
@@ -54,7 +66,15 @@ public partial class App : Application
         }
         if (!_vm.FirstRun) _ = _vm.RescanAsync();
         _ = _vm.CheckForUpdatesAsync();
+        _started = true;
     }
+
+    // The library's lists belong to the UI thread. From another thread the save waits briefly for it, and gives up if it is stuck.
+    private Action? SaveOnUiThread() => _store is not { } store ? null : () =>
+    {
+        if (Dispatcher.CheckAccess()) store.SaveNow();
+        else Dispatcher.Invoke(store.SaveNow, System.Windows.Threading.DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromSeconds(2));
+    };
 
     protected override void OnExit(ExitEventArgs e)
     {

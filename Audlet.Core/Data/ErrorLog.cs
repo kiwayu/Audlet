@@ -7,6 +7,21 @@ public static class ErrorLog
 
     public static string FilePath(string root) => Path.Combine(root, "errors.log");
 
+    // After an error nothing else caught: the details first, then the library as it stands (save is null until the library
+    // has loaded). Returns what the listener is told. seen holds this run's errors: only the first saves, and each is written
+    // once, so one that repeats on every tick of a timer neither saves many times a second nor pushes the first out of the log.
+    public static string WriteAndSave(string root, string where, Exception ex, Action? save, HashSet<string> seen)
+    {
+        bool first, fresh;
+        lock (seen) { first = seen.Count == 0; fresh = seen.Add(ex.ToString()); }
+        if (fresh) Write(root, where, ex);
+        var saved = false;
+        if (save is not null && first)
+            try { save(); saved = true; }
+            catch (Exception failed) { Write(root, "save", failed); }
+        return "Something went wrong, and Audlet " + (saved ? "has saved" : "could not save") + " your library. The details are in " + FilePath(root) + ".";
+    }
+
     public static void Write(string root, string where, Exception ex)
     {
         try
