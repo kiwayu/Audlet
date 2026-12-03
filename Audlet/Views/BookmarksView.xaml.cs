@@ -7,7 +7,12 @@ namespace Audlet.Views;
 
 public partial class BookmarksView : UserControl
 {
-    public BookmarksView() => InitializeComponent();
+    public BookmarksView()
+    {
+        InitializeComponent();
+        // Delete on the last bookmark leaves the page empty; focus goes back to its entry in the sidebar.
+        Loaded += (_, _) => RowList.Owner = (Window.GetWindow(this) as MainWindow)?.Nav.SelectedItem as UIElement;
+    }
 
     private void Row_Click(object sender, MouseButtonEventArgs e)
     {
@@ -18,8 +23,10 @@ public partial class BookmarksView : UserControl
 
     private void Row_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter) return;
-        Open(sender);
+        if (!ListEntry.ActsOn(e.Key, Keyboard.Modifiers, e.IsRepeat)) return;
+        if (e.Key == Key.Enter) Open(sender);
+        else if (e.Key == Key.Delete && sender is Border { DataContext: BookmarkRow r } && DataContext is BookmarksViewModel vm) vm.DeleteCommand.Execute(r);   // as its ✕ does
+        else return;
         e.Handled = true;
     }
 

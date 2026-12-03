@@ -9,14 +9,14 @@
         <TextBlock DockPanel.Dock="Top" Text="Bookmarks" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,16" />
         <Border Style="{StaticResource GlassPanel}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <!-- Each row and its delete button are a Tab stop each. -->
-                <v:ItemList ItemsSource="{Binding Rows}" Focusable="False">
+                <!-- One Tab stop, walked with Up and Down; Delete removes a bookmark, whose ✕ is for the mouse. -->
+                <v:ItemList x:Name="RowList" ItemsSource="{Binding Rows}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:BookmarkRow}">
                             <v:ListEntry Padding="12,8" CornerRadius="8" Cursor="Hand" MouseLeftButtonUp="Row_Click" KeyDown="Row_KeyDown" Invoked="Row_Invoked" Focusable="True" FocusVisualStyle="{StaticResource GlassFocusInset}">
                                 <AutomationProperties.Name><MultiBinding StringFormat="{}{0} - {1} {2}"><Binding Path="Book.Title" /><Binding Path="Bookmark.PositionSec" Converter="{StaticResource Time}" /><Binding Path="Bookmark.Note" /></MultiBinding></AutomationProperties.Name>
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark" Focusable="False"
                                             Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                     <StackPanel>
                                         <TextBlock FontWeight="SemiBold"><Run Text="{Binding Book.Title, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding Bookmark.PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /></TextBlock>

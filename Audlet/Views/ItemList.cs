@@ -16,6 +16,9 @@ public sealed class ItemList : ItemsControl
     // A plain list: the usual peer would put each entry inside a data item of its own, named by its container.
     protected override AutomationPeer OnCreateAutomationPeer() => new ListPeer(this);
 
+    // Where focus goes when the list it was on is emptied, such as the tab that shows the list.
+    public UIElement? Owner { get; set; }
+
     // Where keyboard focus last was among the items, kept so it outlives the cards or rows a rebuild destroys.
     private ListEntry? _entry;
     private object? _item;
@@ -52,7 +55,7 @@ public sealed class ItemList : ItemsControl
         if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice || Keyboard.FocusedElement is UIElement { IsVisible: true } and not Window) return;
         var index = Items.IndexOf(_item);
         if (index < 0) index = Math.Min(_index, Items.Count - 1);
-        if (index < 0) return;
+        if (index < 0) { Owner?.Focus(); return; }
         UpdateLayout();
         // A card far out of sight is not made; of those that are, the nearest takes focus.
         var near = Enumerable.Range(0, Items.Count).Where(i => ItemContainerGenerator.ContainerFromIndex(i) is not null).OrderBy(i => Math.Abs(i - index)).Cast<int?>().FirstOrDefault();
@@ -83,6 +86,10 @@ public sealed class ListEntry : Border
 {
     public static readonly RoutedEvent InvokedEvent = EventManager.RegisterRoutedEvent(nameof(Invoked), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(ListEntry));
     public event RoutedEventHandler Invoked { add => AddHandler(InvokedEvent, value); remove => RemoveHandler(InvokedEvent, value); }
+
+    // Whether a key acts on the card or row it reached. Delete removes a bookmark with no undo, so only its first press
+    // with no modifier does: a held Delete removes one, and Shift or Ctrl with it none. Static so a test needs no view.
+    public static bool ActsOn(Key key, ModifierKeys mods, bool repeat) => key != Key.Delete || mods == ModifierKeys.None && !repeat;
 
     protected override AutomationPeer OnCreateAutomationPeer() => new EntryPeer(this);
 

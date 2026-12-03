@@ -61,7 +61,15 @@ public partial class NowPlayingView : UserControl
 
     // A click on a row's own delete button deletes; anywhere else on the row jumps there.
     private void Row_Click(object s, MouseButtonEventArgs e) { if (e.OriginalSource is not Button) Jump(((FrameworkElement)s).DataContext); }
-    private void Row_KeyDown(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { Jump(((FrameworkElement)s).DataContext); e.Handled = true; } }
+    private void Row_KeyDown(object s, KeyEventArgs e)
+    {
+        if (!ListEntry.ActsOn(e.Key, Keyboard.Modifiers, e.IsRepeat)) return;
+        var row = ((FrameworkElement)s).DataContext;
+        if (e.Key == Key.Enter) Jump(row);
+        else if (e.Key == Key.Delete && row is Bookmark b) Vm.DeleteBookmarkCommand.Execute(b);   // as its ✕ does
+        else return;
+        e.Handled = true;
+    }
     private void Row_Invoked(object s, RoutedEventArgs e) => Jump(((FrameworkElement)s).DataContext);
 
     private void Jump(object row)

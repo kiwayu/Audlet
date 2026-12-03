@@ -1,26 +1,33 @@
 using System.Text.Json;
+using System.Windows.Automation;
+using System.Windows.Input;
 
 namespace Audlet.Tests.E2E;
 
 [Trait("Category", "E2E")]
 public class PlayerTests
 {
-    private static AppSession OpenDune()
+    // An app that fails to start is closed, so no test leaves one running.
+    private static AppSession OpenDune(object[]? bookmarks = null)
     {
         var app = new AppSession();
-        app.WriteSettings(new { rootFolders = new[] { app.LibraryDir }, lastBookId = app.DuneId, closeToTray = false });
-        // A pre-scanned library lets the app restore the book at startup.
-        var files = new[] { Path.Combine(app.DuneId, "CD1", "01.wav"), Path.Combine(app.DuneId, "CD2", "01.wav") };
-        var book = new
+        try
         {
-            id = app.DuneId, title = "Dune", author = "", breadcrumb = "Frank Herbert",
-            files = files.Select(f => new { path = f, durationSec = 15.0, title = "01" }),
-            chapters = files.Select((f, i) => new { title = "01", fileIndex = i, startSec = 0.0, endSec = 15.0 }),
-            state = "New", addedUtc = "2026-09-20T00:00:00Z",
-        };
-        File.WriteAllText(Path.Combine(app.DataDir, "library.json"), JsonSerializer.Serialize(new { books = new[] { book } }));
-        app.Launch();
-        return app;
+            app.WriteSettings(new { rootFolders = new[] { app.LibraryDir }, lastBookId = app.DuneId, closeToTray = false });
+            // A pre-scanned library lets the app restore the book at startup.
+            var files = new[] { Path.Combine(app.DuneId, "CD1", "01.wav"), Path.Combine(app.DuneId, "CD2", "01.wav") };
+            var book = new
+            {
+                id = app.DuneId, title = "Dune", author = "", breadcrumb = "Frank Herbert",
+                files = files.Select(f => new { path = f, durationSec = 15.0, title = "01" }),
+                chapters = files.Select((f, i) => new { title = "01", fileIndex = i, startSec = 0.0, endSec = 15.0 }),
+                state = "New", addedUtc = "2026-09-20T00:00:00Z", bookmarks = bookmarks ?? [],
+            };
+            File.WriteAllText(Path.Combine(app.DataDir, "library.json"), JsonSerializer.Serialize(new { books = new[] { book } }));
+            app.Launch();
+            return app;
+        }
+        catch { app.Dispose(); throw; }
     }
 
     [Fact]
@@ -95,5 +102,39 @@ public class PlayerTests
         var dune = app.ReadBook(app.DuneId);
         Assert.True(dune.GetProperty("positionSec").GetDouble() > 1.0, "position was not saved");
         Assert.Equal("Started", dune.GetProperty("state").GetString());
+    }
+
+    // These press real keys and click, so they need this app in the foreground of an unlocked desktop that nobody is
+    // using; they run only when asked for, with --filter Category=E2E-Keys.
+    [Trait("Category", "E2E-Keys")]
+    public class Keys
+    {
+        // The Bookmarks tab is one list: one Tab stop, Up and Down between rows, Delete removes the row's bookmark, and the
+        // ✕ buttons are for the mouse. After Delete, focus goes to the next row, else the one before, else the tab. A held
+        // Delete removes one bookmark, not one per repeat.
+        [Fact]
+        public void TheBookmarksListIsOneTabStopThatDeleteEmptiesRowByRow()
+        {
+            using var app = OpenDune([
+                new { fileIndex = 0, positionSec = 4.0, note = "Gom", createdUtc = "2026-11-01T10:00:00Z" },
+                new { fileIndex = 1, positionSec = 9.0, note = "Worm", createdUtc = "2026-11-02T10:00:00Z" }]);
+            app.WaitFor("Play");
+            app.Activate();
+            app.TabTo("Bookmarks");
+            app.Press(Key.Space);
+            app.TabTo("Gom 0:04");
+
+            Assert.Equal("Worm 0:09", app.Move(Key.Down).Current.Name);
+            Assert.Equal("Panel width", app.Move(Key.Tab).Current.Name);
+            Assert.Equal("Worm 0:09", app.Move(Key.Tab, ModifierKeys.Shift).Current.Name);
+
+            app.Hold(Key.Delete, () => app.WaitForFocus("Gom 0:04"));
+            AppSession.Holds(() => app.Focused().Current.Name == "Gom 0:04", "Gom kept through the repeats of a held Delete");
+            app.Press(Key.Delete);
+            Assert.Equal(ControlType.RadioButton, app.WaitForFocus("Bookmarks").Current.ControlType);
+
+            app.CloseAndWait();
+            Assert.Equal(0, app.ReadBook(app.DuneId).GetProperty("bookmarks").GetArrayLength());
+        }
     }
 }

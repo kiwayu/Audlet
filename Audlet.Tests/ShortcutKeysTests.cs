@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Xml.Linq;
 using Audlet.Models;
@@ -150,12 +152,13 @@ public class ShortcutKeysTests
         Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Row(HistoryData)));
     }
 
-    // A bookmark row shares Tab with its delete button, so Up and Down stay speed keys there.
+    // A bookmark row walks its list with Up and Down and removes its bookmark with Delete; Space stays a shortcut.
     [Theory]
-    [InlineData(Key.Up, "SpeedUp")]
-    [InlineData(Key.Down, "SpeedDown")]
+    [InlineData(Key.Up, null)]
+    [InlineData(Key.Down, null)]
+    [InlineData(Key.Delete, null)]
     [InlineData(Key.Space, "PlayPause")]
-    public void ABookmarkRowLeavesTheArrowsToTheShortcuts(Key key, string action) =>
+    public void ABookmarkRowKeepsUpDownAndDelete(Key key, string? action) =>
         Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Row(BookmarkData)));
 
     // Enter jumps to the row, also when a shortcut uses Enter; after a click it is the shortcut again.
@@ -191,6 +194,85 @@ public class ShortcutKeysTests
         Assert.Equal("SpeedUp", MainWindow.ShortcutFor(new Settings(), Key.Up, ModifierKeys.None, books, true));
         return Task.CompletedTask;
     });
+
+    // A bookmark list is one list: Up and Down walk its rows, Delete removes the row's bookmark as its ✕ button does,
+    // and the ✕ buttons are for the mouse only.
+    [Fact]
+    public void DeleteOnABookmarkRowOnNowPlayingRemovesItAsItsButtonDoes() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var (gom, worm) = (new Bookmark(0, 4, "Gom", DateTime.UnixEpoch), new Bookmark(0, 9, "Worm", DateTime.UnixEpoch));
+        var book = new Book { Id = app.Folder("Now"), Title = "Now", Files = [new AudioFile(app.Folder("Now.wav"), 20, "01")], Bookmarks = [gom, worm] };
+        app.Store.Library.Books.Add(book);
+        app.Main.Controller.LoadBook(book, play: false);
+        var view = new NowPlayingView { DataContext = new NowPlayingViewModel(app.Main) };
+        AppThread.Layout(view, 1100, 720);
+        ScreenReaderNameTests.Tab(view, "Bookmarks");
+
+        AssertBookmarkRow(view, gom);
+        var toast = app.Main.Toast;
+        Press(Row(view, worm), Key.Delete);
+        Assert.Equal(new[] { gom }, book.Bookmarks);
+        Assert.Equal(toast, app.Main.Toast);   // no toast of its own, as the button shows none
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public void DeleteOnABookmarksPageRowRemovesItAsItsButtonDoes() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var (gom, worm) = (new Bookmark(0, 4, "Gom", DateTime.UnixEpoch), new Bookmark(0, 9, "Worm", DateTime.UnixEpoch.AddDays(1)));
+        var book = new Book { Id = app.Folder("Now"), Title = "Now", Files = [new AudioFile(app.Folder("Now.wav"), 20, "01")], Bookmarks = [gom, worm] };
+        app.Store.Library.Books.Add(book);
+        var vm = new BookmarksViewModel(app.Main);
+        var view = new BookmarksView { DataContext = vm };
+        AppThread.Layout(view, 1100, 700);
+
+        AssertBookmarkRow(view, vm.Rows.Single(r => r.Bookmark == gom));
+        Press(Row(view, vm.Rows.Single(r => r.Bookmark == worm)), Key.Delete);
+        Assert.Equal(new[] { gom }, book.Bookmarks);
+        Assert.Null(app.Main.Toast);
+        return Task.CompletedTask;
+    });
+
+    // A bookmark is gone for good once deleted, so only a first press of Delete with no modifier deletes: a held Delete
+    // removes one bookmark, not one per auto-repeat, and Shift+Delete or Ctrl+Delete removes none.
+    [Theory]
+    [InlineData(Key.Delete, ModifierKeys.None, false, true)]
+    [InlineData(Key.Delete, ModifierKeys.None, true, false)]
+    [InlineData(Key.Delete, ModifierKeys.Shift, false, false)]
+    [InlineData(Key.Delete, ModifierKeys.Control, false, false)]
+    [InlineData(Key.Enter, ModifierKeys.None, false, true)]
+    public void DeleteActsOnARowOnlyOnAFirstPressWithNoModifier(Key key, ModifierKeys mods, bool repeat, bool acts) =>
+        Assert.Equal(acts, ListEntry.ActsOn(key, mods, repeat));
+
+    private static FrameworkElement Row(FrameworkElement view, object item) =>
+        AppThread.Descendants(view).OfType<FrameworkElement>().Single(e => e.Focusable && e is not ButtonBase && Equals(e.DataContext, item));
+
+    private static void AssertBookmarkRow(FrameworkElement view, object item)
+    {
+        var row = Row(view, item);
+        foreach (var key in new[] { Key.Enter, Key.Up, Key.Down, Key.Delete }) Assert.Null(MainWindow.ShortcutFor(new Settings(), key, ModifierKeys.None, row, true));
+        Assert.Equal("PlayPause", MainWindow.ShortcutFor(new Settings(), Key.Space, ModifierKeys.None, row, true));
+        Assert.Equal("SpeedDown", MainWindow.ShortcutFor(new Settings(), Key.Down, ModifierKeys.None, row, false));
+        var delete = AppThread.Descendants(row).OfType<Button>().Single();
+        Assert.False(delete.Focusable);
+        Assert.NotNull(delete.Command);
+        var list = AppThread.Descendants(view).OfType<ItemList>().Single(l => l.IsAncestorOf(row));
+        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(list));
+        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetDirectionalNavigation(list));
+    }
+
+    // A key pressed on an element, as the keyboard sends it there.
+    internal static void Press(UIElement on, Key key) =>
+        on.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, new NoSource(), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+
+    private sealed class NoSource : PresentationSource
+    {
+        public override System.Windows.Media.Visual? RootVisual { get; set; }
+        public override bool IsDisposed => false;
+        protected override System.Windows.Media.CompositionTarget? GetCompositionTargetCore() => null;
+    }
 
     [Fact]
     public void AReboundShortcutStillRunsOverAFocusedControl()

@@ -201,6 +201,36 @@ public sealed class AppSession : IDisposable
         return Focused();
     }
 
+    // Holds a key down: the press, then what it should bring about, waited for with the key still down, then key-downs
+    // with no key-up between, as auto-repeat sends them, then the key-up, which also goes only to this app.
+    public void Hold(Key key, Action whileDown, int repeats = 3)
+    {
+        if (!OwnsForeground()) throw new InvalidOperationException($"This app does not own the foreground; {key} not sent.");
+        Send(key, up: false);
+        try
+        {
+            whileDown();
+            for (var i = 0; i < repeats; i++)
+            {
+                Thread.Sleep(50);   // about the pace of auto-repeat
+                if (!OwnsForeground()) throw new InvalidOperationException($"This app lost the foreground; {key} not repeated.");
+                Send(key, up: false);
+            }
+        }
+        finally
+        {
+            Activate();
+            Send(key, up: true);
+        }
+    }
+
+    // Checks that what a key press must not change stays as it is for a while.
+    public static void Holds(Func<bool> state, string what, int ms = 1000)
+    {
+        var end = DateTime.UtcNow.AddMilliseconds(ms);
+        for (; DateTime.UtcNow < end; Thread.Sleep(50)) Assert.True(state(), "Changed: " + what);
+    }
+
     // Polls until what a key press should change has changed; throws, naming the change, when it never comes.
     public static void WaitUntil(Func<bool> done, string change, int timeoutMs = 5000)
     {
