@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     private TrayIcon? _tray;
     private GlobalHotkeys? _hotkeys;
     private bool _exiting;
+    private bool _focusByKeyboard;
 
     public MainWindow()
     {
@@ -20,7 +21,10 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         Closing += OnClosing;
         PreviewKeyDown += OnKeyDown;
-        PreviewMouseDown += (o, a) => Vm.Controller.ResetSleep();
+        // A click on the control that already has focus moves no focus, so it counts here.
+        PreviewMouseDown += (o, a) => { Vm.Controller.ResetSleep(); _focusByKeyboard = false; };
+        // Focus given back when the window is activated again has no old focus, and keeps how it last arrived.
+        PreviewGotKeyboardFocus += (o, a) => { if (a.OldFocus is not null) _focusByKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice; };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -75,7 +79,7 @@ public partial class MainWindow : Window
             case Key.MediaPreviousTrack: c.PrevChapter(); e.Handled = true; return;
         }
         if (KeyGestures.IsModifier(key)) return;
-        switch (Keybindings.ActionFor(s, KeyGestures.Format(key, Keyboard.Modifiers)))
+        switch (ShortcutFor(s, key, Keyboard.Modifiers, Keyboard.FocusedElement, _focusByKeyboard))
         {
             case "PlayPause": c.TogglePlay(); break;
             case "Rewind": c.Jump(-s.SmallRewindSec); break;
@@ -91,6 +95,22 @@ public partial class MainWindow : Window
             default: return;
         }
         e.Handled = true;
+    }
+
+    // Null when the focused control acts on the key itself; static so a test needs no window.
+    // Only focus the keyboard brought keeps keys: a click leaves focus where a mouse user expects the shortcuts to work.
+    public static string? ShortcutFor(Settings s, Key key, ModifierKeys mods, object? focused, bool focusByKeyboard)
+    {
+        var kept = focusByKeyboard && mods == ModifierKeys.None && focused switch
+        {
+            ListBoxItem or ListBox or ComboBox => key is Key.Up or Key.Down,
+            CheckBox or RadioButton => key == Key.Space,
+            Slider { Name: "Seek" } => false,   // its arrows seek by the rewind step as shortcuts; its own step is 0.1 s
+            Slider { Orientation: Orientation.Vertical } => key is Key.Up or Key.Down,
+            Slider or GridSplitter => key is Key.Left or Key.Right,   // both splitters here resize columns; a row splitter would keep Up and Down instead
+            _ => false,
+        };
+        return kept ? null : Keybindings.ActionFor(s, KeyGestures.Format(key, mods));
     }
 
     private void ShowSection()
