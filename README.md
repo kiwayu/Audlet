@@ -29,7 +29,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 - Statistics: listening per day and per month, books finished, your current streak, the average listening day and the author you listen to most
 - Text, PDF and subtitle files kept beside a book open from Now Playing; a subtitle file shows its current line while the book plays
 - Global hotkeys can be rebound under Settings, each needing Ctrl, Alt or Win
-- Removing a library folder from Settings drops its books; a folder that is merely unplugged keeps them as missing
+- Removing a library folder from Settings drops its books, after asking when any of them has a saved place or bookmarks; a folder that is merely unplugged keeps them as missing, and a book folder moved elsewhere in the library keeps its place
 - Themes: dark and light glass that follow Windows, plus Catppuccin Mocha and Latte, Nord, Dracula, Tokyo Night, Rose Pine, Gruvbox Dark, and Solarized Dark
 
 ## Building
