@@ -121,7 +121,7 @@
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="1" Grid.RowSpan="2" AutomationProperties.Name="Panel width" Width="24" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Splitter_DragCompleted" />
+        <GridSplitter x:Name="PanelSplitter" Grid.Column="1" Grid.RowSpan="2" AutomationProperties.Name="Panel width" Width="24" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Splitter_DragCompleted" />
 
         <!-- Right top: cover -->
         <!-- The cover takes what height the text leaves, so a short window shrinks the cover instead of cutting it and the description; below 120 px the description gives way instead. -->

@@ -16,6 +16,19 @@ public partial class NowPlayingView : UserControl
         InitializeComponent();
         Loaded += OnLoaded;
         SeekOnKeys(Seek, (v, record) => Vm.SeekTo(v, record));
+        SaveOnKeys(PanelSplitter, LeftCol, RightCol, SaveShare);
+    }
+
+    // A keyboard resize raises no DragCompleted; it leaves both widths in stars of one pixel, so they give the share before layout.
+    // Up and Down rewrite both widths to the pixels they already had, so a move is a left width that changed and left its laid-out one.
+    public static void SaveOnKeys(GridSplitter splitter, ColumnDefinition left, ColumnDefinition right, Action<double> save)
+    {
+        var before = left.Width;
+        splitter.AddHandler(PreviewKeyDownEvent, new KeyEventHandler((_, _) => before = left.Width), handledEventsToo: true);
+        splitter.AddHandler(KeyDownEvent, new KeyEventHandler((_, _) =>
+        {
+            if (left.Width != before && left.Width.Value != left.ActualWidth) save(left.Width.Value / (left.Width.Value + right.Width.Value));
+        }), handledEventsToo: true);
     }
 
     // A key the seek bar acted on (Page Up, Page Down, Home, End) moved only the thumb; static so a test needs no view.
@@ -33,8 +46,10 @@ public partial class NowPlayingView : UserControl
     private void Splitter_DragCompleted(object s, DragCompletedEventArgs e)
     {
         var total = LeftCol.ActualWidth + RightCol.ActualWidth;
-        if (total > 0) { Vm.Settings.ChaptersPanelFraction = LeftCol.ActualWidth / total; Vm.Main.Store.SaveSoon(); }
+        if (total > 0) SaveShare(LeftCol.ActualWidth / total);
     }
+
+    private void SaveShare(double share) { Vm.Settings.ChaptersPanelFraction = share; Vm.Main.Store.SaveSoon(); }
 
     private void Tab_Checked(object s, RoutedEventArgs e)
     {
