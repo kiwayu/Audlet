@@ -151,5 +151,23 @@ public class PlayerTests
             Assert.Equal(ControlType.ListItem, row.Current.ControlType);
             Assert.Equal(rows[1].Current.BoundingRectangle, row.Current.BoundingRectangle);
         }
+
+        // A pop-up opened from the keyboard drops from the button that opened it, below or above it, not at the pointer.
+        [Fact]
+        public void APopupOpenedFromTheKeyboardHangsFromItsButton()
+        {
+            using var app = OpenDune();
+            app.WaitFor("Play");
+            app.Activate();
+            var pill = app.TabTo("Speed 1.00x");
+            var button = pill.Current.BoundingRectangle;
+
+            app.Press(Key.Enter);
+            var popup = app.WaitForPopup("Speed");
+
+            Assert.True(Math.Abs(popup.Top - button.Bottom) <= 3 || Math.Abs(popup.Bottom - button.Top) <= 3, $"pop-up {popup} against its button {button}");
+            Assert.True(popup.Left < button.Right && popup.Right > button.Left, $"pop-up {popup} against its button {button}");
+            app.Press(Key.Escape);
+        }
     }
 }

@@ -275,6 +275,33 @@ public sealed class AppSession : IDisposable
         if (!IsWindowVisible((IntPtr)Root.Current.NativeWindowHandle)) throw new TimeoutException("The window did not come back from the tray.");
     }
 
+    // Where the open pop-up that holds the named control is on screen. A pop-up is a window of its own, which UI Automation
+    // shows inside the main one; a tooltip is one too, so the pop-up is told apart by what it holds.
+    public System.Windows.Rect WaitForPopup(string holding)
+    {
+        var named = new PropertyCondition(AutomationElement.NameProperty, holding);
+        for (var i = 0; i < 25; i++)
+        {
+            var windows = new List<IntPtr>();
+            EnumWindows((w, _) =>
+            {
+                GetWindowThreadProcessId(w, out var owner);
+                if (owner == Process.Id && IsWindowVisible(w) && w != (IntPtr)Root.Current.NativeWindowHandle) windows.Add(w);
+                return true;
+            }, IntPtr.Zero);
+            foreach (var w in windows)
+                if (AutomationElement.FromHandle(w).FindFirst(TreeScope.Subtree, named) is not null && GetWindowRect(w, out var r))
+                    return new System.Windows.Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+            Thread.Sleep(200);
+        }
+        throw new TimeoutException("No pop-up holding " + holding + " opened.");
+    }
+
+    private struct Box { public int Left, Top, Right, Bottom; }
+    private delegate bool EnumProc(IntPtr window, IntPtr data);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr data);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Box box);
+
     private bool OwnsForeground() { GetWindowThreadProcessId(GetForegroundWindow(), out var owner); return owner == Process.Id; }
 
     private static void Send(Key key, bool up)

@@ -123,11 +123,16 @@ public partial class NowPlayingView : UserControl
     // On the name box rather than the first character's delete button, so a second Enter deletes nothing.
     private void Characters_Click(object s, RoutedEventArgs e) { CharactersPane.DataContext = new CharactersViewModel(Vm.Main); Open(CharactersPopup, s, CharactersPane.NameBox); }
 
-    // A pop-up opened from the keyboard takes focus, on its first control unless told which, and gives it back to the button that opened it when it closes.
+    // A pop-up opened from the keyboard drops from the button that opened it, as a flyout does (above it when there is no
+    // room below, and kept on screen); one opened with a click shows at the pointer. From the keyboard it also takes
+    // focus, on its first control unless told which, and gives it back to the button that opened it when it closes.
     private static void Open(Popup popup, object opener, IInputElement? first = null)
     {
+        var byKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+        popup.PlacementTarget = byKeyboard ? (UIElement)opener : null;
+        popup.Placement = byKeyboard ? PlacementMode.Bottom : PlacementMode.Mouse;
         popup.IsOpen = true;
-        if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice) return;
+        if (!byKeyboard) return;
         if (first is null) popup.Child.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); else first.Focus();
         popup.Closed += GiveBack;
         void GiveBack(object? o, EventArgs e) { popup.Closed -= GiveBack; ((UIElement)opener).Focus(); }
