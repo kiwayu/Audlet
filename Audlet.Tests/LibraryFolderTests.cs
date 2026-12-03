@@ -100,6 +100,27 @@ public class LibraryFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task ABookFolderMovedOutsideAudletKeepsItsPlaceAndItsPlaceInTheQueue()
+    {
+        var (store, main, folder, _) = await TwoFolders();
+        var dune = store.Library.Books.Single(b => b.Title == "Dune");
+        dune.PositionSec = 0.5;
+        store.Settings.Queue.Add(dune.Id);
+        store.Settings.LastBookId = dune.Id;
+        var moved = Path.Combine(folder, "Frank Herbert", "Dune");
+        Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
+        Directory.Move(dune.Id, moved);
+
+        await main.RescanAsync();
+
+        var kept = store.Library.Books.Single(b => b.Title == "Dune");
+        Assert.Equal((moved, 0.5, false), (kept.Id, kept.PositionSec, kept.Missing));
+        Assert.Equal([moved], store.Settings.Queue);
+        Assert.Equal(moved, store.Settings.LastBookId);
+        Assert.Equal(3, store.Library.Books.Count);
+    }
+
+    [Fact]
     public async Task RemovingADroppedAudioFileInSettingsDropsItsBookEvenWithASavedPlace()
     {
         var file = Path.Combine(_dir, "Loose", "Emma.wav");

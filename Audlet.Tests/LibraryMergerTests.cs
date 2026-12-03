@@ -57,6 +57,73 @@ public class LibraryMergerTests
         Assert.True(book.Missing);
     }
 
+    // A book folder moved, or whose parent folder was renamed, is the same book in a new place.
+    [Fact]
+    public void ABookFoundUnderANewFolderWithTheSameNameAndFilesKeepsItsPlace()
+    {
+        var old = B(@"C:\b\Herbert\Dune", "1.mp3", "2.mp3");
+        old.PositionSec = 33; old.FileIndex = 1; old.Bookmarks.Add(new Bookmark(0, 5, "n", DateTime.UtcNow));
+        var existing = new List<Book> { old, B(@"C:\b\Other", "1.mp3") };
+        var moved = B(@"C:\b\Frank Herbert\Dune", "1.mp3", "2.mp3");
+        moved.Files = [moved.Files[0], moved.Files[1] with { DurationSec = 61.5 }];   // a rescan can measure a file a little differently
+
+        var moves = LibraryMerger.Merge(existing, [moved, B(@"C:\b\Other", "1.mp3")], roots: [@"C:\b"], looseFiles: []);
+
+        var dune = existing.Single(b => b.Title == "Dune");
+        Assert.Same(old, dune);
+        Assert.Equal(@"C:\b\Frank Herbert\Dune", dune.Id);
+        Assert.Equal([@"C:\b\Frank Herbert\Dune\1.mp3", @"C:\b\Frank Herbert\Dune\2.mp3"], dune.Files.Select(f => f.Path));
+        Assert.Equal((1, 33.0, 1, false), (dune.FileIndex, dune.PositionSec, dune.Bookmarks.Count, dune.Missing));
+        Assert.Equal(2, existing.Count);
+        Assert.Equal([(@"C:\b\Herbert\Dune", @"C:\b\Frank Herbert\Dune")], moves);
+    }
+
+    [Fact]
+    public void TwoNewFoldersThatMatchOneMissingBookLeaveItMissing()
+    {
+        var old = B(@"C:\b\Herbert\Dune", "1.mp3");
+        old.PositionSec = 33;
+        var existing = new List<Book> { old };
+
+        var moves = LibraryMerger.Merge(existing, [B(@"C:\b\A\Dune", "1.mp3"), B(@"C:\b\B\Dune", "1.mp3")], roots: [@"C:\b"], looseFiles: []);
+
+        Assert.Empty(moves);
+        Assert.Equal(3, existing.Count);
+        Assert.True(old.Missing);
+        Assert.Equal(@"C:\b\Herbert\Dune", old.Id);
+    }
+
+    // "Book 1" holding 01.mp3 and 02.mp3 is a common shape, so the names alone do not make it the same book.
+    [Fact]
+    public void AnotherBookWithTheSameFolderAndFileNamesButOtherLengthsDoesNotTakeTheMissingBooksPlace()
+    {
+        var old = B(@"C:\b\Herbert\Book 1", "01.mp3", "02.mp3");
+        old.PositionSec = 33; old.Bookmarks.Add(new Bookmark(0, 5, "n", DateTime.UtcNow));
+        var existing = new List<Book> { old };
+        var other = B(@"C:\b\Austen\Book 1", "01.mp3", "02.mp3");
+        other.Files = [other.Files[0], other.Files[1] with { DurationSec = 63 }];
+
+        var moves = LibraryMerger.Merge(existing, [other], roots: [@"C:\b"], looseFiles: []);
+
+        Assert.Empty(moves);
+        Assert.Equal((@"C:\b\Herbert\Book 1", true, 33.0, 1), (old.Id, old.Missing, old.PositionSec, old.Bookmarks.Count));
+        Assert.Equal(2, existing.Count);
+    }
+
+    [Fact]
+    public void ANewFolderWithTheSameNameButOtherFilesIsANewBook()
+    {
+        var old = B(@"C:\b\Herbert\Dune", "1.mp3");
+        old.PositionSec = 33;
+        var existing = new List<Book> { old };
+
+        var moves = LibraryMerger.Merge(existing, [B(@"C:\b\A\Dune", "01.mp3")], roots: [@"C:\b"], looseFiles: []);
+
+        Assert.Empty(moves);
+        Assert.Equal(2, existing.Count);
+        Assert.True(old.Missing);
+    }
+
     // One book folder dropped onto the window becomes a library folder, so the book's id is the library folder itself.
     [Theory]
     [InlineData(@"E:\Dune")]
