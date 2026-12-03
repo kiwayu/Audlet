@@ -40,6 +40,16 @@ public class UpdateDownloadTests : IDisposable
         File.Delete(path);
     }
 
+    [Fact(Timeout = 10_000)]
+    public async Task ADownloadThatStopsIsGivenUpAndLeavesNoFile()
+    {
+        _server.StallAfter = 1000;
+
+        await Assert.ThrowsAsync<TimeoutException>(() => UpdateChecker.DownloadInstallerAsync(Release(), stall: TimeSpan.FromMilliseconds(300)));
+
+        Assert.False(File.Exists(Path.Combine(Path.GetTempPath(), "Audlet-Setup-9.9.9.exe")));
+    }
+
     // Answers every request with the installer, or its checksum for a path ending in .sha256. After StallAfter bytes of
     // the installer it sends nothing more and keeps the connection open, as a dropped network does.
     private sealed class Server : IDisposable

@@ -54,40 +54,51 @@ public static class UpdateChecker
     }
 
     // Fetches the installer to the temp folder and checks it against the size GitHub reported and the published
-    // SHA-256. Anything that does not match is deleted.
-    public static async Task<string> DownloadInstallerAsync(UpdateInfo info, CancellationToken ct = default)
+    // SHA-256. Anything that does not match, or does not arrive, is deleted.
+    public static async Task<string> DownloadInstallerAsync(UpdateInfo info, CancellationToken ct = default, TimeSpan? stall = null)
     {
         if (info.InstallerUrl is null) throw new InvalidOperationException("This release has no installer.");
         // Without one, a changed installer could not be told apart from the real one.
         if (info.ShaUrl is null) throw new InvalidDataException("This release has no checksum to check the installer against.");
         var target = Path.Combine(Path.GetTempPath(), Path.GetFileName(new Uri(info.InstallerUrl).AbsolutePath));
-        using var response = await Net.Http.GetAsync(info.InstallerUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        long total = 0;
-        await using (var input = await response.Content.ReadAsStreamAsync(ct))
-        await using (var output = File.Create(target))
-        {
-            var buffer = new byte[1 << 16];
-            int read;
-            while ((read = await input.ReadAsync(buffer, ct)) > 0)
-            {
-                total += read;
-                if (total > MaxInstallerBytes) throw new InvalidDataException("The download is larger than any Audlet installer.");
-                hash.AppendData(buffer, 0, read);
-                await output.WriteAsync(buffer.AsMemory(0, read), ct);
-            }
-        }
+        // The client's timeout ends at the headers; a body that stops arriving (a dropped network) is given up here.
+        using var stalled = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
+            using var response = await Net.Http.GetAsync(info.InstallerUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            long total = 0;
+            await using (var input = await response.Content.ReadAsStreamAsync(ct))
+            await using (var output = File.Create(target))
+            {
+                var buffer = new byte[1 << 16];
+                while (true)
+                {
+                    stalled.CancelAfter(stall ?? StallTimeout);
+                    var read = await input.ReadAsync(buffer, stalled.Token);
+                    if (read == 0) break;
+                    total += read;
+                    if (total > MaxInstallerBytes) throw new InvalidDataException("The download is larger than any Audlet installer.");
+                    hash.AppendData(buffer, 0, read);
+                    await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                }
+            }
             if (info.InstallerSize > 0 && total != info.InstallerSize) throw new InvalidDataException("The download does not match the size GitHub reported.");
             var expected = Regex.Match(await Net.Http.GetStringAsync(info.ShaUrl, ct), "[0-9a-fA-F]{64}").Value;
             var actual = Convert.ToHexString(hash.GetHashAndReset());
             if (expected.Length == 0 || !actual.Equals(expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The download does not match its published checksum.");
+            return target;
+        }
+        catch (OperationCanceledException) when (stalled.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            File.Delete(target);
+            throw new TimeoutException("The download stopped.");
         }
         catch (Exception) { File.Delete(target); throw; }
-        return target;
     }
+
+    public static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
 
     private static bool IsReleaseLink(string url) => url.StartsWith("https://github.com/kiwayu/Audlet/", StringComparison.OrdinalIgnoreCase);
 
