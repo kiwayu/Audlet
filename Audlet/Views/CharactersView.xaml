@@ -5,7 +5,7 @@
     <StackPanel Width="360">
         <TextBlock Text="Characters" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
         <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Characters}">
+            <ItemsControl ItemsSource="{Binding Characters}" Focusable="False">
                 <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Name}" /></Style></ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type m:Character}">
@@ -18,7 +18,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <TextBox Margin="0,8,0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Name" />
+        <TextBox x:Name="NameBox" Margin="0,8,0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Name" />
         <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Description" />
         <Button Style="{StaticResource GlassButton}" Margin="0,6,0,0" Content="Add" Command="{Binding AddCommand}" />
         <DockPanel Margin="0,12,0,0">

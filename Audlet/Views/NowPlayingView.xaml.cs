@@ -105,11 +105,22 @@ public partial class NowPlayingView : UserControl
         return open.Count > 0;
     }
 
-    private void Speed_Click(object s, RoutedEventArgs e) => SpeedPopup.IsOpen = true;
-    private void Sleep_Click(object s, RoutedEventArgs e) => SleepPopup.IsOpen = true;
-    private void Eq_Click(object s, RoutedEventArgs e) => EqPopup.IsOpen = true;
-    private void Boost_Click(object s, RoutedEventArgs e) => BoostPopup.IsOpen = true;
-    private void Files_Click(object s, RoutedEventArgs e) => FilesPopup.IsOpen = true;
-    private void Characters_Click(object s, RoutedEventArgs e) { CharactersPane.DataContext = new CharactersViewModel(Vm.Main); CharactersPopup.IsOpen = true; }
+    private void Speed_Click(object s, RoutedEventArgs e) => Open(SpeedPopup, s);
+    private void Sleep_Click(object s, RoutedEventArgs e) => Open(SleepPopup, s);
+    private void Eq_Click(object s, RoutedEventArgs e) => Open(EqPopup, s);
+    private void Boost_Click(object s, RoutedEventArgs e) => Open(BoostPopup, s);
+    private void Files_Click(object s, RoutedEventArgs e) => Open(FilesPopup, s);
+    // On the name box rather than the first character's delete button, so a second Enter deletes nothing.
+    private void Characters_Click(object s, RoutedEventArgs e) { CharactersPane.DataContext = new CharactersViewModel(Vm.Main); Open(CharactersPopup, s, CharactersPane.NameBox); }
+
+    // A pop-up opened from the keyboard takes focus, on its first control unless told which, and gives it back to the button that opened it when it closes.
+    private static void Open(Popup popup, object opener, IInputElement? first = null)
+    {
+        popup.IsOpen = true;
+        if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice) return;
+        if (first is null) popup.Child.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); else first.Focus();
+        popup.Closed += GiveBack;
+        void GiveBack(object? o, EventArgs e) { popup.Closed -= GiveBack; ((UIElement)opener).Focus(); }
+    }
     private void SpeedSlider_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (s is Slider { IsMouseOver: true } or Slider { IsFocused: true }) Vm.Controller.SetSpeed(e.NewValue); }
 }
