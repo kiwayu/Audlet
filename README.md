@@ -50,7 +50,7 @@ mp3, m4a, m4b, aac, ogg, opus, flac, wav, wv, wma. Chapters are read from M4B fi
 
 ## Website
 
-`site/` is the static homepage, served by Cloudflare Pages straight from this repo: production branch `main`, no build command, output directory `site`. The download button reads the latest release from the GitHub API and falls back to the releases page when it cannot.
+`site/` is the static homepage, served by Cloudflare Pages straight from this repo: production branch `main`, no build command, output directory `site`. The download button, the file size, the release date and the checksum link name one release directly, so `site/index.html` is updated by hand after each release.
 
 ## Keyboard
 
