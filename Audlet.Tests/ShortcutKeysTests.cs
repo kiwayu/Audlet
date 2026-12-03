@@ -53,6 +53,11 @@ public class ShortcutKeysTests
     [InlineData(typeof(GridSplitter), Key.Right, null)]
     [InlineData(typeof(GridSplitter), Key.Down, "SpeedDown")]
     [InlineData(typeof(GridSplitter), Key.Space, "PlayPause")]
+    // A scroll pane, such as a Statistics panel, scrolls with Up and Down.
+    [InlineData(typeof(ScrollViewer), Key.Up, null)]
+    [InlineData(typeof(ScrollViewer), Key.Down, null)]
+    [InlineData(typeof(ScrollViewer), Key.Left, "Rewind")]
+    [InlineData(typeof(ScrollViewer), Key.Space, "PlayPause")]
     public void AControlTheKeyboardReachedKeepsTheKeysItActsOn(Type? focused, Key key, string? action) =>
         Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Make(focused)));
 
@@ -74,6 +79,7 @@ public class ShortcutKeysTests
     [InlineData(typeof(RadioButton), Key.Space, "PlayPause")]
     [InlineData(typeof(Slider), Key.Left, "Rewind")]
     [InlineData(typeof(GridSplitter), Key.Right, "Forward")]
+    [InlineData(typeof(ScrollViewer), Key.Down, "SpeedDown")]
     public void AControlReachedByAClickKeepsNoKeys(Type focused, Key key, string action) =>
         Assert.Equal(action, Shortcut(new Settings(), key, ModifierKeys.None, () => Make(focused), byKeyboard: false));
 

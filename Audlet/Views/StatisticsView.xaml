@@ -15,10 +15,11 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <Border Style="{StaticResource GlassPanel}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <!-- Each panel is one Tab stop that the arrow and page keys scroll; the lists in it are none. -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" FocusVisualStyle="{StaticResource GlassFocus}">
                   <StackPanel>
                     <TextBlock Text="Last 14 days" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Days}" Margin="0,0,0,16">
+                    <ItemsControl ItemsSource="{Binding Days}" Margin="0,0,0,16" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                 <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Month" /><Binding Path="Listened" /></MultiBinding>
@@ -41,7 +42,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Text="Months" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Months}">
+                    <ItemsControl ItemsSource="{Binding Months}" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                 <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Month" /><Binding Path="Listened" /></MultiBinding>
@@ -66,8 +67,8 @@
                 </ScrollViewer>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource GlassPanel}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding Books}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" FocusVisualStyle="{StaticResource GlassFocus}">
+                    <ItemsControl ItemsSource="{Binding Books}" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                 <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Title" /><Binding Path="Listened" /></MultiBinding>
