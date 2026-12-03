@@ -25,6 +25,23 @@ public class ListeningStatsTests
         Assert.Equal((Day, 2L), (day.Day, day.ListenedSec));
     }
 
+    // Playing when the PC went to sleep, or when the clock was set forward: the gap is not listening.
+    [Fact]
+    public void AGapLongerThanAFewTicksCountsAsNoMoreThanFiveSeconds()
+    {
+        var book = new Book { Id = "b" };
+        var stats = new StatsFile();
+        var clock = new ListeningStats();
+        clock.Restart(T0);
+
+        clock.Add(book, stats, T0.AddSeconds(0.25));
+        clock.Add(book, stats, T0.AddHours(8));
+
+        Assert.Equal(5, book.ListenedSec);
+        Assert.Equal(5, stats.Days.Sum(d => d.ListenedSec));
+        Assert.Equal(5, Assert.Single(stats.Months).ListenedSec);
+    }
+
     [Fact]
     public void LessThanASecondOrAClockGoingBackAddsNothing()
     {

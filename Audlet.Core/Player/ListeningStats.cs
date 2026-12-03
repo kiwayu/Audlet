@@ -6,6 +6,9 @@ namespace Audlet.Player;
 // not counted yet is carried to the next count, across a pause too, so it adds up instead of being dropped.
 public sealed class ListeningStats
 {
+    // The player counts every 250 ms tick while playing; a longer gap is the PC asleep or the clock set forward, not listening.
+    public static readonly TimeSpan MaxStep = TimeSpan.FromSeconds(5);
+
     private DateTime _lastUtc;
     private TimeSpan _uncounted;
 
@@ -14,7 +17,7 @@ public sealed class ListeningStats
     public void Add(Book book, StatsFile stats, DateTime nowUtc)
     {
         if (nowUtc < _lastUtc) return;   // the clock went back: count again once it has passed the last count
-        _uncounted += nowUtc - _lastUtc;
+        _uncounted += nowUtc - _lastUtc < MaxStep ? nowUtc - _lastUtc : MaxStep;
         _lastUtc = nowUtc;
         var sec = (long)_uncounted.TotalSeconds;
         if (sec == 0) return;
