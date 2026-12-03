@@ -154,20 +154,57 @@ public class LibraryFolderTests : IDisposable
         Assert.Null(book.CoverPath);
     }
 
-    [Fact]
-    public async Task RemovingADroppedAudioFileInSettingsDropsItsBookEvenWithASavedPlace()
+    private async Task<(AppStore Store, MainViewModel Main, string File)> DroppedFile()
     {
         var file = Path.Combine(_dir, "Loose", "Emma.wav");
         AppSession.WriteTone(file, 1, 600);
         var store = Store();
         var main = Main(store);
         await main.AddDroppedAsync([file]);
+        return (store, main, file);
+    }
+
+    private const string RemoveFileText = "Remove this file? Its book has a saved place or bookmarks. It will be removed from the library. The file stays on disk.";
+
+    [Fact]
+    public async Task RemovingADroppedAudioFileWhoseBookHasASavedPlaceAsksFirstAndCancelKeepsIt()
+    {
+        var (store, main, file) = await DroppedFile();
         store.Library.Books.Single().PositionSec = 0.5;
+        _shell.Confirms = false;
 
         await new SettingsViewModel(main).RemoveLooseCommand.ExecuteAsync(file);
 
+        Assert.Equal([RemoveFileText], _shell.Confirmed);
+        Assert.True(_shell.CancelByDefault);
+        Assert.Equal([file], store.Settings.LooseFiles);
+        Assert.Equal(0.5, store.Library.Books.Single().PositionSec);
+    }
+
+    [Fact]
+    public async Task RemovingADroppedAudioFileAfterSayingOkDropsItsBookAndLeavesTheFile()
+    {
+        var (store, main, file) = await DroppedFile();
+        store.Library.Books.Single().PositionSec = 0.5;
+        _shell.Confirms = true;
+
+        await new SettingsViewModel(main).RemoveLooseCommand.ExecuteAsync(file);
+
+        Assert.Equal([RemoveFileText], _shell.Confirmed);
         Assert.Empty(store.Library.Books);
         Assert.Empty(store.Settings.LooseFiles);
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
+    public async Task RemovingADroppedAudioFileWhoseBookHasNoSavedStateAsksNothing()
+    {
+        var (store, main, file) = await DroppedFile();
+
+        await new SettingsViewModel(main).RemoveLooseCommand.ExecuteAsync(file);
+
+        Assert.Empty(_shell.Confirmed);
+        Assert.Empty(store.Library.Books);
     }
 
     [Fact]

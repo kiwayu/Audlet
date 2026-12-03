@@ -101,11 +101,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         await _main.RescanAsync();
     }
 
+    // As with a folder, the book leaves with its file once the listener agrees, when it has a saved place.
     [RelayCommand]
     private async Task RemoveLoose(string file)
     {
+        var leaving = _main.Store.Library.Books.Where(b => b.Id.Equals(file, StringComparison.OrdinalIgnoreCase) && !S.RootFolders.Any(r => LibraryMerger.IsUnder(b.Id, r))).ToList();
+        if (leaving.Any(b => b.HasState()) && !_main.Shell.Confirm(
+                "Remove this file? Its book has a saved place or bookmarks. It will be removed from the library. The file stays on disk.", "Remove file", cancelByDefault: true))
+            return;
         S.LooseFiles.Remove(file); LooseFiles.Remove(file);
-        _main.Store.Library.Books.RemoveAll(b => b.Id.Equals(file, StringComparison.OrdinalIgnoreCase) && !S.RootFolders.Any(r => LibraryMerger.IsUnder(b.Id, r)));
+        _main.Store.Library.Books.RemoveAll(leaving.Contains);
         await _main.RescanAsync();
     }
     [RelayCommand] private async Task Rescan() => await _main.RescanAsync();
