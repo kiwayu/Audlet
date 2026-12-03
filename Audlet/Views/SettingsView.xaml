@@ -15,6 +15,7 @@
                     <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="Browse for the folder that holds your audiobooks. Each book is a folder of audio files or a single M4B. You can also drop folders or audio files onto the window at any time." />
                     <ItemsControl ItemsSource="{Binding RootFolders}">
+                        <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <DockPanel Margin="0,2">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="6,2" Content="Remove"
@@ -24,6 +25,7 @@
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <ItemsControl ItemsSource="{Binding LooseFiles}">
+                        <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <DockPanel Margin="0,2">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="6,2" Content="Remove"
@@ -44,14 +46,14 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Playback" Grid.ColumnSpan="2" />
-                    <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Small rewind (seconds)" /><ComboBox Grid.Row="1" Grid.Column="1" Width="120" HorizontalAlignment="Left" ItemsSource="{Binding RewindChoices}" SelectedItem="{Binding SmallRewind}" />
-                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Big rewind (seconds)" /><ComboBox Grid.Row="2" Grid.Column="1" Width="120" HorizontalAlignment="Left" ItemsSource="{Binding RewindChoices}" SelectedItem="{Binding BigRewind}" />
-                    <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Previous and next chapter buttons" /><CheckBox Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ShowPrevNext}" />
-                    <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Auto-rewind after a pause" /><CheckBox Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding AutoRewind}" />
-                    <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Skip silence" /><CheckBox Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding SkipSilence}" />
-                    <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="Mono" /><CheckBox Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding Mono}" />
-                    <TextBlock Grid.Row="7" Style="{StaticResource Label}" Text="Balance" /><Slider Grid.Row="7" Grid.Column="1" Width="200" HorizontalAlignment="Left" Minimum="-1" Maximum="1" Value="{Binding Balance}" />
-                    <TextBlock Grid.Row="8" Style="{StaticResource Label}" Text="At the end of a book" /><ComboBox Grid.Row="8" Grid.Column="1" Width="220" HorizontalAlignment="Left" ItemsSource="{Binding EndOfBookActions}" SelectedItem="{Binding EndOfBook}" />
+                    <TextBlock x:Name="SmallRewindLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Small rewind (seconds)" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=SmallRewindLabel}" Grid.Row="1" Grid.Column="1" Width="120" HorizontalAlignment="Left" ItemsSource="{Binding RewindChoices}" SelectedItem="{Binding SmallRewind}" />
+                    <TextBlock x:Name="BigRewindLabel" Grid.Row="2" Style="{StaticResource Label}" Text="Big rewind (seconds)" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=BigRewindLabel}" Grid.Row="2" Grid.Column="1" Width="120" HorizontalAlignment="Left" ItemsSource="{Binding RewindChoices}" SelectedItem="{Binding BigRewind}" />
+                    <TextBlock x:Name="ShowPrevNextLabel" Grid.Row="3" Style="{StaticResource Label}" Text="Previous and next chapter buttons" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=ShowPrevNextLabel}" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ShowPrevNext}" />
+                    <TextBlock x:Name="AutoRewindLabel" Grid.Row="4" Style="{StaticResource Label}" Text="Auto-rewind after a pause" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=AutoRewindLabel}" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding AutoRewind}" />
+                    <TextBlock x:Name="SkipSilenceLabel" Grid.Row="5" Style="{StaticResource Label}" Text="Skip silence" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=SkipSilenceLabel}" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding SkipSilence}" />
+                    <TextBlock x:Name="MonoLabel" Grid.Row="6" Style="{StaticResource Label}" Text="Mono" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=MonoLabel}" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding Mono}" />
+                    <TextBlock x:Name="BalanceLabel" Grid.Row="7" Style="{StaticResource Label}" Text="Balance" /><Slider AutomationProperties.Name="{Binding Text, ElementName=BalanceLabel}" Grid.Row="7" Grid.Column="1" Width="200" HorizontalAlignment="Left" Minimum="-1" Maximum="1" Value="{Binding Balance}" />
+                    <TextBlock x:Name="EndOfBookLabel" Grid.Row="8" Style="{StaticResource Label}" Text="At the end of a book" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=EndOfBookLabel}" Grid.Row="8" Grid.Column="1" Width="220" HorizontalAlignment="Left" ItemsSource="{Binding EndOfBookActions}" SelectedItem="{Binding EndOfBook}" />
                 </Grid>
             </Border>
 
@@ -60,11 +62,11 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Sleep timer" Grid.ColumnSpan="2" />
-                    <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Default length (minutes)" /><ComboBox Grid.Row="1" Grid.Column="1" Width="120" HorizontalAlignment="Left" ItemsSource="{Binding SleepChoices}" SelectedItem="{Binding SleepDefault}" />
-                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Fade out during the last minute" /><CheckBox Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding SleepFadeout}" />
-                    <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Start automatically on a schedule" /><CheckBox Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ScheduleEnabled}" />
+                    <TextBlock x:Name="SleepDefaultLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Default length (minutes)" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=SleepDefaultLabel}" Grid.Row="1" Grid.Column="1" Width="120" HorizontalAlignment="Left" ItemsSource="{Binding SleepChoices}" SelectedItem="{Binding SleepDefault}" />
+                    <TextBlock x:Name="SleepFadeoutLabel" Grid.Row="2" Style="{StaticResource Label}" Text="Fade out during the last minute" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=SleepFadeoutLabel}" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding SleepFadeout}" />
+                    <TextBlock x:Name="ScheduleEnabledLabel" Grid.Row="3" Style="{StaticResource Label}" Text="Start automatically on a schedule" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=ScheduleEnabledLabel}" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ScheduleEnabled}" />
                     <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Between (HH:mm)" />
-                    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal"><TextBox Width="70" Text="{Binding ScheduleFrom}" /><TextBlock Style="{StaticResource Label}" Text=" and " /><TextBox Width="70" Text="{Binding ScheduleTo}" /></StackPanel>
+                    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal"><TextBox Width="70" AutomationProperties.Name="From (HH:mm)" Text="{Binding ScheduleFrom}" /><TextBlock Style="{StaticResource Label}" Text=" and " /><TextBox Width="70" AutomationProperties.Name="To (HH:mm)" Text="{Binding ScheduleTo}" /></StackPanel>
                 </Grid>
             </Border>
 
@@ -73,11 +75,11 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Desktop" Grid.ColumnSpan="2" />
-                    <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Look up covers and blurbs online (sends the title and author)" TextWrapping="Wrap" /><CheckBox Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CoverLookup}" />
-                    <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Check for new versions on startup" /><CheckBox Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CheckForUpdates}" />
-                    <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Close button hides to the tray and keeps playing" TextWrapping="Wrap" /><CheckBox Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CloseToTray}" />
-                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Global hotkeys (set them under Keyboard)" TextWrapping="Wrap" /><CheckBox Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding GlobalHotkeys}" />
-                    <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Pause when the audio device disappears" /><CheckBox Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding PauseOnDeviceLoss}" />
+                    <TextBlock x:Name="CoverLookupLabel" Grid.Row="5" Style="{StaticResource Label}" Text="Look up covers and blurbs online (sends the title and author)" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CoverLookupLabel}" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CoverLookup}" />
+                    <TextBlock x:Name="CheckForUpdatesLabel" Grid.Row="4" Style="{StaticResource Label}" Text="Check for new versions on startup" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CheckForUpdatesLabel}" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CheckForUpdates}" />
+                    <TextBlock x:Name="CloseToTrayLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Close button hides to the tray and keeps playing" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CloseToTrayLabel}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CloseToTray}" />
+                    <TextBlock x:Name="GlobalHotkeysLabel" Grid.Row="2" Style="{StaticResource Label}" Text="Global hotkeys (set them under Keyboard)" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=GlobalHotkeysLabel}" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding GlobalHotkeys}" />
+                    <TextBlock x:Name="PauseOnDeviceLossLabel" Grid.Row="3" Style="{StaticResource Label}" Text="Pause when the audio device disappears" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=PauseOnDeviceLossLabel}" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding PauseOnDeviceLoss}" />
                 </Grid>
             </Border>
 
@@ -104,6 +106,7 @@
                     <TextBlock Style="{StaticResource Head}" Text="Keyboard" />
                     <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8" Text="Click a shortcut, then press the keys you want. Press Esc to keep the current one." />
                     <ItemsControl ItemsSource="{Binding KeyRows}">
+                        <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Label}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,2">
@@ -117,6 +120,7 @@
                     </ItemsControl>
                     <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,14,0,8" Text="These work while another app has focus. Each needs Ctrl, Alt or Win in it." />
                     <ItemsControl ItemsSource="{Binding GlobalRows}">
+                        <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Label}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,2">
@@ -137,7 +141,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Appearance" Grid.ColumnSpan="2" />
-                    <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Theme" /><ComboBox Grid.Row="1" Grid.Column="1" Width="160" HorizontalAlignment="Left" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
+                    <TextBlock x:Name="ThemeLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Theme" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=ThemeLabel}" Grid.Row="1" Grid.Column="1" Width="160" HorizontalAlignment="Left" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
                 </Grid>
             </Border>
         </StackPanel>

@@ -12,6 +12,7 @@
         <c:BoolToVisibility x:Key="Hid" Invert="True" />
         <c:CoverImage x:Key="Cover" Full="True" />
         <c:PlayGlyph x:Key="PlayGlyph" />
+        <c:PlayName x:Key="PlayName" />
         <c:LockGlyph x:Key="LockGlyph" />
         <c:InverseBool x:Key="InverseBool" />
         <c:LocalTime x:Key="LocalTime" />
@@ -48,6 +49,7 @@
                 <Grid>
                     <ScrollViewer x:Name="ChaptersPane" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Chapters}" FocusVisualStyle="{StaticResource GlassFocusInset}">
+                            <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Chapter.Title}" /></Style></ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ChapterRow}">
                                     <Border MouseLeftButtonUp="Chapter_Click">
@@ -70,15 +72,20 @@
                     <DockPanel x:Name="BookmarksPane" Visibility="Collapsed">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                             <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Add" Command="{Binding AddBookmarkCommand}" Margin="8,0,0,0" />
-                            <TextBox Text="{Binding NewNote, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox AutomationProperties.Name="Bookmark note" Text="{Binding NewNote, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Bookmarks}">
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
+                                        <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Note" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding>
+                                    </Setter.Value></Setter></Style>
+                                </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type m:Bookmark}">
                                         <Border Style="{StaticResource Row}" MouseLeftButtonUp="Bookmark_Click">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;"
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark"
                                                         Command="{Binding DataContext.DeleteBookmarkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Note}" TextTrimming="CharacterEllipsis" />
@@ -93,6 +100,11 @@
                     </DockPanel>
                     <ScrollViewer x:Name="HistoryPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
+                                    <MultiBinding StringFormat="{}{0} - {1}"><Binding Path="Kind" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding>
+                                </Setter.Value></Setter></Style>
+                            </ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type m:HistoryEntry}">
                                     <Border Style="{StaticResource Row}" MouseLeftButtonUp="History_Click">
@@ -109,7 +121,7 @@
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="1" Grid.RowSpan="2" Width="24" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Splitter_DragCompleted" />
+        <GridSplitter Grid.Column="1" Grid.RowSpan="2" AutomationProperties.Name="Panel width" Width="24" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Splitter_DragCompleted" />
 
         <!-- Right top: cover -->
         <!-- The cover takes what height the text leaves, so a short window shrinks the cover instead of cutting it and the description; below 120 px the description gives way instead. -->
@@ -136,7 +148,7 @@
                 <Grid x:Name="SeekArea" MouseMove="Seek_MouseMove" MouseLeave="Seek_MouseLeave" Background="Transparent">
                     <TextBlock x:Name="HoverLabel" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,-22,0,0" FontSize="12"
                                Foreground="{DynamicResource GlassTextBrush}" Background="{DynamicResource GlassBrush}" Padding="6,2" IsHitTestVisible="False" />
-                    <Slider x:Name="Seek" Style="{StaticResource SeekSlider}" Maximum="{Binding ShownTotal, Mode=OneWay}" Value="{Binding ShownPosition, Mode=OneWay}"
+                    <Slider x:Name="Seek" AutomationProperties.Name="Seek" Style="{StaticResource SeekSlider}" Maximum="{Binding ShownTotal, Mode=OneWay}" Value="{Binding ShownPosition, Mode=OneWay}"
                             Thumb.DragCompleted="Seek_DragCompleted" PreviewMouseLeftButtonUp="Seek_Click" IsEnabled="{Binding Controller.Locked, Converter={StaticResource InverseBool}}" />
                     <!-- Chapter marks sit on the track itself, in the text colour so they show over the accent fill. The 8px margin matches the thumb radius. -->
                     <ItemsControl x:Name="TickHost" ItemsSource="{Binding Ticks}" Height="6" VerticalAlignment="Center" Margin="8,0" IsHitTestVisible="False">
@@ -161,19 +173,19 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Visibility="{Binding Controller.Locked, Converter={StaticResource Hid}}">
                         <Button Style="{StaticResource TransportButton}" FontFamily="Segoe MDL2 Assets" Content="&#xE892;" AutomationProperties.AutomationId="PrevChapter" Click="PrevChapter_Click" ToolTip="Start of chapter" Margin="0,0,10,0" Visibility="{Binding Settings.ShowPrevNextFile, Converter={StaticResource Vis}}" />
-                        <Button Style="{StaticResource TransportButton}" Content="{Binding Settings.BigRewindSec}" ContentStringFormat="-{0}" Click="BigBack_Click" Margin="0,0,10,0" />
-                        <Button AutomationProperties.AutomationId="SmallBack" Style="{StaticResource TransportButton}" Content="{Binding Settings.SmallRewindSec}" ContentStringFormat="-{0}" Click="SmallBack_Click" Margin="0,0,10,0" />
+                        <Button Style="{StaticResource TransportButton}" Content="{Binding Settings.BigRewindSec}" ContentStringFormat="-{0}" AutomationProperties.Name="Big rewind" Click="BigBack_Click" Margin="0,0,10,0" />
+                        <Button AutomationProperties.AutomationId="SmallBack" Style="{StaticResource TransportButton}" Content="{Binding Settings.SmallRewindSec}" ContentStringFormat="-{0}" AutomationProperties.Name="Rewind" Click="SmallBack_Click" Margin="0,0,10,0" />
                     </StackPanel>
-                    <Button AutomationProperties.AutomationId="Play" Style="{StaticResource PlayButton}" Content="{Binding Controller.IsPlaying, Converter={StaticResource PlayGlyph}}" Click="Play_Click" />
+                    <Button AutomationProperties.AutomationId="Play" AutomationProperties.Name="{Binding Controller.IsPlaying, Converter={StaticResource PlayName}}" Style="{StaticResource PlayButton}" Content="{Binding Controller.IsPlaying, Converter={StaticResource PlayGlyph}}" Click="Play_Click" />
                     <StackPanel Orientation="Horizontal" Visibility="{Binding Controller.Locked, Converter={StaticResource Hid}}">
-                        <Button AutomationProperties.AutomationId="SmallForward" Style="{StaticResource TransportButton}" Content="{Binding Settings.SmallRewindSec}" ContentStringFormat="+{0}" Click="SmallFwd_Click" Margin="10,0,0,0" />
-                        <Button Style="{StaticResource TransportButton}" Content="{Binding Settings.BigRewindSec}" ContentStringFormat="+{0}" Click="BigFwd_Click" Margin="10,0,0,0" />
+                        <Button AutomationProperties.AutomationId="SmallForward" Style="{StaticResource TransportButton}" Content="{Binding Settings.SmallRewindSec}" ContentStringFormat="+{0}" AutomationProperties.Name="Forward" Click="SmallFwd_Click" Margin="10,0,0,0" />
+                        <Button Style="{StaticResource TransportButton}" Content="{Binding Settings.BigRewindSec}" ContentStringFormat="+{0}" AutomationProperties.Name="Big forward" Click="BigFwd_Click" Margin="10,0,0,0" />
                         <Button Style="{StaticResource TransportButton}" FontFamily="Segoe MDL2 Assets" Content="&#xE893;" AutomationProperties.AutomationId="NextChapter" Click="NextChapter_Click" ToolTip="Next chapter" Margin="10,0,0,0" Visibility="{Binding Settings.ShowPrevNextFile, Converter={StaticResource Vis}}" />
                     </StackPanel>
                 </StackPanel>
                 <!-- Ranked by use: the listening controls on the first row, the tools on a smaller second row, so the row never overflows. -->
                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0" HorizontalAlignment="Center">
-                    <Button Style="{StaticResource PillButton}" Margin="4,0" Content="{Binding Controller.Speed}" ContentStringFormat="{}{0:0.00}x" Click="Speed_Click" Visibility="{Binding Controller.Locked, Converter={StaticResource Hid}}" />
+                    <Button Style="{StaticResource PillButton}" Margin="4,0" Content="{Binding Controller.Speed}" ContentStringFormat="{}{0:0.00}x" AutomationProperties.Name="{Binding Controller.Speed, StringFormat=Speed {0:0.00}x}" Click="Speed_Click" Visibility="{Binding Controller.Locked, Converter={StaticResource Hid}}" />
                     <Button AutomationProperties.AutomationId="Sleep" Style="{StaticResource PillButton}" Margin="4,0" Content="{Binding SleepLabel}" Click="Sleep_Click" />
                     <Button AutomationProperties.AutomationId="QuickBookmark" Style="{StaticResource PillButton}" Margin="4,0" Content="Bookmark" Click="QuickBookmark_Click" />
                 </StackPanel>
@@ -196,14 +208,14 @@
             <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{StaticResource GlassRadius}">
                 <Border Style="{StaticResource GlassPanel}">
                     <StackPanel Width="260">
-                        <Slider Style="{StaticResource GlassSlider}" Minimum="0.5" Maximum="3" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding Controller.Speed, Mode=OneWay}" ValueChanged="SpeedSlider_Changed" />
+                        <Slider AutomationProperties.Name="Speed" Style="{StaticResource GlassSlider}" Minimum="0.5" Maximum="3" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding Controller.Speed, Mode=OneWay}" ValueChanged="SpeedSlider_Changed" />
                         <ItemsControl ItemsSource="{Binding SpeedChoices}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource GlassButton}" Margin="2" Content="{Binding}" ContentStringFormat="{}{0:0.00}x" Command="{Binding DataContext.SpeedPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource GlassButton}" Margin="2" Content="{Binding}" ContentStringFormat="{}{0:0.00}x" AutomationProperties.Name="{Binding StringFormat={}{0:0.00}x}" Command="{Binding DataContext.SpeedPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Button Style="{StaticResource GlassButton}" Margin="0,8,0,0" Content="Use as default" Command="{Binding SetDefaultSpeedCommand}" />
-                        <TextBlock Margin="0,12,0,0" Text="Pitch (semitones)" Foreground="{DynamicResource GlassMutedBrush}" />
-                        <Slider Style="{StaticResource GlassSlider}" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Pitch}" />
+                        <TextBlock x:Name="PitchLabel" Margin="0,12,0,0" Text="Pitch (semitones)" Foreground="{DynamicResource GlassMutedBrush}" />
+                        <Slider AutomationProperties.Name="{Binding Text, ElementName=PitchLabel}" Style="{StaticResource GlassSlider}" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Pitch}" />
                     </StackPanel>
                 </Border>
             </Border>
@@ -214,7 +226,7 @@
                     <StackPanel Width="220">
                         <ItemsControl ItemsSource="{Binding SleepChoices}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource GlassButton}" Margin="2" Content="{Binding}" ContentStringFormat="{}{0} min" Command="{Binding DataContext.SleepPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource GlassButton}" Margin="2" Content="{Binding}" ContentStringFormat="{}{0} min" AutomationProperties.Name="{Binding StringFormat={}{0} min}" Command="{Binding DataContext.SleepPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Button Style="{StaticResource GlassButton}" Margin="0,8,0,0" Content="End of chapter" Command="{Binding SleepChapterEndCommand}" />
                         <Button Style="{StaticResource GlassButton}" Margin="0,4,0,0" Content="Off" Command="{Binding StopSleepCommand}" />
@@ -227,11 +239,11 @@
                 <Border Style="{StaticResource GlassPanel}">
                     <StackPanel Width="300">
                         <UniformGrid Columns="5" Height="140">
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq0}" ToolTip="60 Hz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq1}" ToolTip="230 Hz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq2}" ToolTip="910 Hz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq3}" ToolTip="3.6 kHz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq4}" ToolTip="14 kHz" />
+                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq0}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="60 Hz" />
+                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq1}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="230 Hz" />
+                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq2}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="910 Hz" />
+                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq3}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="3.6 kHz" />
+                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq4}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="14 kHz" />
                         </UniformGrid>
                         <UniformGrid Columns="5"><TextBlock Text="60" HorizontalAlignment="Center" /><TextBlock Text="230" HorizontalAlignment="Center" /><TextBlock Text="910" HorizontalAlignment="Center" /><TextBlock Text="3.6k" HorizontalAlignment="Center" /><TextBlock Text="14k" HorizontalAlignment="Center" /></UniformGrid>
                         <UniformGrid Columns="2" Margin="0,8,0,0">
@@ -239,7 +251,7 @@
                             <Button Style="{StaticResource GlassButton}" Margin="2" Content="Use as default" Command="{Binding SetDefaultEqCommand}" />
                         </UniformGrid>
                         <TextBlock Margin="0,12,0,0" Text="Skip start / end of each file (seconds)" Foreground="{DynamicResource GlassMutedBrush}" />
-                        <UniformGrid Columns="2"><TextBox Text="{Binding SkipStart}" Margin="2" /><TextBox Text="{Binding SkipEnd}" Margin="2" /></UniformGrid>
+                        <UniformGrid Columns="2"><TextBox AutomationProperties.Name="Skip start (seconds)" Text="{Binding SkipStart}" Margin="2" /><TextBox AutomationProperties.Name="Skip end (seconds)" Text="{Binding SkipEnd}" Margin="2" /></UniformGrid>
                     </StackPanel>
                 </Border>
             </Border>
@@ -248,8 +260,8 @@
             <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{StaticResource GlassRadius}">
                 <Border Style="{StaticResource GlassPanel}">
                     <StackPanel Width="220">
-                        <TextBlock Text="{Binding Boost, StringFormat={}Boost {0:0} dB}" />
-                        <Slider Style="{StaticResource GlassSlider}" Minimum="0" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Boost}" />
+                        <TextBlock x:Name="BoostLabel" Text="{Binding Boost, StringFormat={}Boost {0:0} dB}" />
+                        <Slider AutomationProperties.Name="{Binding Text, ElementName=BoostLabel}" Style="{StaticResource GlassSlider}" Minimum="0" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Boost}" />
                     </StackPanel>
                 </Border>
             </Border>

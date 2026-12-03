@@ -9,11 +9,16 @@
         <Border Style="{StaticResource GlassPanel}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
+                            <MultiBinding StringFormat="{}{0} - {1} {2}"><Binding Path="Book.Title" /><Binding Path="Bookmark.PositionSec" Converter="{StaticResource Time}" /><Binding Path="Bookmark.Note" /></MultiBinding>
+                        </Setter.Value></Setter></Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:BookmarkRow}">
                             <Border Padding="12,8" CornerRadius="8" Cursor="Hand" MouseLeftButtonUp="Row_Click">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark"
                                             Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                     <StackPanel>
                                         <TextBlock FontWeight="SemiBold"><Run Text="{Binding Book.Title, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding Bookmark.PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /></TextBlock>

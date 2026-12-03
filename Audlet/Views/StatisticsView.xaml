@@ -19,6 +19,11 @@
                   <StackPanel>
                     <TextBlock Text="Last 14 days" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding Days}" Margin="0,0,0,16">
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
+                                <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Month" /><Binding Path="Listened" /></MultiBinding>
+                            </Setter.Value></Setter></Style>
+                        </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,2">
@@ -37,6 +42,11 @@
                     </ItemsControl>
                     <TextBlock Text="Months" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding Months}">
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
+                                <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Month" /><Binding Path="Listened" /></MultiBinding>
+                            </Setter.Value></Setter></Style>
+                        </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:MonthRow}">
                                 <Grid Margin="0,4">
@@ -58,6 +68,11 @@
             <Border Grid.Column="2" Style="{StaticResource GlassPanel}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Books}">
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
+                                <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Title" /><Binding Path="Listened" /></MultiBinding>
+                            </Setter.Value></Setter></Style>
+                        </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:BookRow}">
                                 <DockPanel Margin="0,4"><TextBlock DockPanel.Dock="Right" Text="{Binding Listened}" /><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" /></DockPanel>

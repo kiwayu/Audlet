@@ -38,12 +38,12 @@ public class DesktopFeatureE2E
         app.WaitFor("Play");
         app.SelectNav("All books");
         app.WaitFor("BarSpeed");
-        // The automation name carries the raw value; the visible label adds the x through ContentStringFormat.
-        Assert.Equal("1", app.Text("BarSpeed"));
+        // The automation name is the visible label, which ContentStringFormat alone would leave as the raw value.
+        Assert.Equal("1.00x", app.Text("BarSpeed"));
         app.Invoke("BarSpeed");
-        Assert.Equal("1.25", app.WaitForText("BarSpeed", t => t == "1.25"));
+        Assert.Equal("1.25x", app.WaitForText("BarSpeed", t => t == "1.25x"));
         app.Invoke("BarSpeed");
-        Assert.Equal("1.5", app.WaitForText("BarSpeed", t => t == "1.5"));
+        Assert.Equal("1.50x", app.WaitForText("BarSpeed", t => t == "1.50x"));
     }
 
     [Fact]

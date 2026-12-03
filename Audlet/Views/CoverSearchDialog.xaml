@@ -9,8 +9,8 @@
             <DockPanel>
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBox x:Name="TitleBox" Margin="0,0,8,0" ToolTip="Title" />
-                    <TextBox x:Name="AuthorBox" Grid.Column="1" Margin="0,0,8,0" ToolTip="Author" />
+                    <TextBox x:Name="TitleBox" Margin="0,0,8,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Title" />
+                    <TextBox x:Name="AuthorBox" Grid.Column="1" Margin="0,0,8,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Author" />
                     <Button Grid.Column="2" Style="{StaticResource PillButton}" Content="Search" Click="Search_Click" IsDefault="True" />
                 </Grid>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -26,6 +26,7 @@
                         <Style TargetType="ListBoxItem">
                             <Setter Property="Margin" Value="0,0,12,12" />
                             <Setter Property="Padding" Value="0" />
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">

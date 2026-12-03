@@ -67,6 +67,13 @@ public sealed class PlayGlyph : IValueConverter
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
+// What the play button does, in words, for screen readers.
+public sealed class PlayName : IValueConverter
+{
+    public object Convert(object v, Type t, object p, CultureInfo c) => v is true ? "Pause" : "Play";
+    public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
 // Sleep glyph for the player bar: crescent alone, or crescent plus the remaining time while a timer runs.
 public sealed class SleepGlyph : IValueConverter
 {

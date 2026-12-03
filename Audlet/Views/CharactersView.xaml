@@ -6,10 +6,11 @@
         <TextBlock Text="Characters" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
         <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Characters}">
+                <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Name}" /></Style></ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type m:Character}">
                         <DockPanel Margin="0,3">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete character"
                                     Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                             <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" /><TextBlock Text="{Binding Description}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" /></StackPanel>
                         </DockPanel>
@@ -17,12 +18,12 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <TextBox Margin="0,8,0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Name" />
-        <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" ToolTip="Description" />
+        <TextBox Margin="0,8,0,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Name" />
+        <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="Description" />
         <Button Style="{StaticResource GlassButton}" Margin="0,6,0,0" Content="Add" Command="{Binding AddCommand}" />
         <DockPanel Margin="0,12,0,0">
             <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Import" Command="{Binding ImportCommand}" Margin="6,0,0,0" />
-            <ComboBox ItemsSource="{Binding FinishedBooks}" DisplayMemberPath="Title" SelectedItem="{Binding ImportSource}" />
+            <ComboBox AutomationProperties.Name="Book to import from" ItemsSource="{Binding FinishedBooks}" DisplayMemberPath="Title" SelectedItem="{Binding ImportSource}" />
         </DockPanel>
     </StackPanel>
 </UserControl>

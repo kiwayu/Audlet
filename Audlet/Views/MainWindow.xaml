@@ -14,6 +14,7 @@
         <c:RemainingConverter x:Key="Remaining" />
         <c:PercentConverter x:Key="Percent" />
         <c:PlayGlyph x:Key="PlayGlyph" />
+        <c:PlayName x:Key="PlayName" />
         <c:CoverImage x:Key="Cover" />
         <c:CoverImage x:Key="CoverFull" Full="True" />
         <c:SleepGlyph x:Key="SleepGlyph" />
@@ -51,7 +52,7 @@
                     <ListBoxItem Tag="Settings" Content="Settings" />
                 </ListBox>
             </Border>
-            <GridSplitter Grid.Column="1" Grid.RowSpan="2" Width="6" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Sidebar_DragCompleted" />
+            <GridSplitter Grid.Column="1" Grid.RowSpan="2" AutomationProperties.Name="Sidebar width" Width="6" Background="Transparent" HorizontalAlignment="Center" DragCompleted="Sidebar_DragCompleted" />
 
             <ContentControl x:Name="Content" Grid.Column="2" Margin="{StaticResource Gutter}" />
 
@@ -84,12 +85,15 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="16,0" VerticalAlignment="Center">
                         <Button Style="{StaticResource TransportButton}" Content="{Binding Store.Settings.BigRewindSec}" ContentStringFormat="-{0}" Click="BigBack_Click" ToolTip="Big rewind" />
                         <Button Style="{StaticResource TransportButton}" Content="{Binding Store.Settings.SmallRewindSec}" ContentStringFormat="-{0}" Click="SmallBack_Click" Margin="8,0" ToolTip="Rewind" />
-                        <Button AutomationProperties.AutomationId="BarPlay" Style="{StaticResource PlayButton}" Width="48" Height="48" FontSize="18" Content="{Binding Controller.IsPlaying, Converter={StaticResource PlayGlyph}}" Click="Play_Click" />
+                        <Button AutomationProperties.AutomationId="BarPlay" AutomationProperties.Name="{Binding Controller.IsPlaying, Converter={StaticResource PlayName}}" Style="{StaticResource PlayButton}" Width="48" Height="48" FontSize="18" Content="{Binding Controller.IsPlaying, Converter={StaticResource PlayGlyph}}" Click="Play_Click" />
                         <Button Style="{StaticResource TransportButton}" Content="{Binding Store.Settings.SmallRewindSec}" ContentStringFormat="+{0}" Click="SmallFwd_Click" Margin="8,0" ToolTip="Forward" />
                         <Button Style="{StaticResource TransportButton}" Content="{Binding Store.Settings.BigRewindSec}" ContentStringFormat="+{0}" Click="BigFwd_Click" ToolTip="Big forward" />
                     </StackPanel>
-                    <Button Grid.Column="3" AutomationProperties.AutomationId="BarSpeed" Style="{StaticResource GlassButton}" Content="{Binding Controller.Speed}" ContentStringFormat="{}{0:0.00}x" Click="Speed_Click" ToolTip="Speed: click to cycle 1x, 1.25x, 1.5x, 1.75x, 2x" Margin="0,0,8,0" MinWidth="64" />
+                    <Button Grid.Column="3" AutomationProperties.AutomationId="BarSpeed" AutomationProperties.Name="{Binding Controller.Speed, StringFormat={}{0:0.00}x}" Style="{StaticResource GlassButton}" Content="{Binding Controller.Speed}" ContentStringFormat="{}{0:0.00}x" Click="Speed_Click" ToolTip="Speed: click to cycle 1x, 1.25x, 1.5x, 1.75x, 2x" Margin="0,0,8,0" MinWidth="64" />
                     <Button Grid.Column="4" AutomationProperties.AutomationId="BarSleep" Style="{StaticResource GlassButton}" Click="Sleep_Click" ToolTip="Sleep timer" Padding="10,6">
+                        <AutomationProperties.Name>
+                            <MultiBinding StringFormat="{}{0}{1}"><Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" /><Binding Path="Controller.SleepRemaining" Converter="{StaticResource SleepGlyph}" /></MultiBinding>
+                        </AutomationProperties.Name>
                         <TextBlock><Run FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE708;" /><Run Text="{Binding Controller.SleepRemaining, Mode=OneWay, Converter={StaticResource SleepGlyph}}" /></TextBlock>
                     </Button>
                 </Grid>

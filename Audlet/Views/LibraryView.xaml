@@ -49,7 +49,7 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <ComboBox Grid.Column="2" Width="150" Margin="0,0,12,0" ItemsSource="{Binding SortModes}" SelectedItem="{Binding Sort}" VerticalAlignment="Center">
+            <ComboBox Grid.Column="2" AutomationProperties.Name="Sort by" Width="150" Margin="0,0,12,0" ItemsSource="{Binding SortModes}" SelectedItem="{Binding Sort}" VerticalAlignment="Center">
                 <!-- Sort names in words, not code names. -->
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
@@ -66,6 +66,7 @@
         </Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Books}" FocusVisualStyle="{StaticResource GlassFocusInset}">
+                <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding Title}" /></Style></ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type m:Book}">

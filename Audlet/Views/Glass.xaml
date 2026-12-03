@@ -110,7 +110,9 @@
         </Setter>
     </Style>
 
+    <!-- Transport and caption buttons show a number or a glyph, so a screen reader names them by their tooltip. -->
     <Style x:Key="TransportButton" TargetType="Button" BasedOn="{StaticResource GlassButton}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="44" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusRound}" />
@@ -229,6 +231,7 @@
     </Style>
 
     <Style x:Key="CaptionButton" TargetType="Button">
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="Width" Value="46" />
         <Setter Property="Height" Value="40" />
         <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
