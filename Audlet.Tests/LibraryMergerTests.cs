@@ -27,6 +27,33 @@ public class LibraryMergerTests
         Assert.True(kept.Missing);
     }
 
+    // One book folder dropped onto the window becomes a library folder, so the book's id is the library folder itself.
+    [Theory]
+    [InlineData(@"E:\Dune")]
+    [InlineData(@"E:\Dune\")]
+    public void ABookThatIsItsOwnLibraryFolderIsKeptWhileTheFolderIsAway(string root)
+    {
+        var book = B(@"E:\Dune", "1.mp3");
+        var existing = new List<Book> { book };
+
+        LibraryMerger.Merge(existing, [], roots: [root], looseFiles: []);
+
+        Assert.Same(book, Assert.Single(existing));
+        Assert.True(book.Missing);
+    }
+
+    [Fact]
+    public void ABookOnADriveThatIsALibraryFolderIsKeptWhileTheDriveIsAway()
+    {
+        var book = B(@"E:\Dune", "1.mp3");
+        var existing = new List<Book> { book };
+
+        LibraryMerger.Merge(existing, [], roots: [@"E:\"], looseFiles: []);
+
+        Assert.Same(book, Assert.Single(existing));
+        Assert.True(book.Missing);
+    }
+
     [Fact]
     public void CompanionsComeFromTheFreshScan()
     {
