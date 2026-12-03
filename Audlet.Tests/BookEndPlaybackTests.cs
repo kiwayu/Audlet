@@ -69,6 +69,31 @@ public class BookEndPlaybackTests : IDisposable
         Assert.Equal((BookState.Finished, 0, 0.0), (b.State, b.FileIndex, b.PositionSec));
     }
 
+    // Play still starts after the skipped opening, but the card, which shows progress past the start, shows none.
+    [Fact]
+    public void AFinishedBookWithSkipStartIsBackAtItsStartWithThePlayerPastTheSkip()
+    {
+        var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        var book = Tone("One");
+        book.SkipStartSec = 1;
+        store.Library.Books.Add(book);
+        var player = new BassPlayer();   // the controller disposes it on quit
+        var controller = new PlaybackController(player, store, UiTimer.Every);
+        controller.LoadBook(book, play: false);
+        controller.SeekFile(0, 1.5);
+
+        controller.NextChapter();
+
+        Assert.Equal(1, controller.PositionSec, 2);
+        Assert.Equal(0, book.BookPositionSec);
+        controller.Shutdown();
+        var saved = new AppStore(Path.Combine(_dir, "data"));
+        saved.Load();
+        var b = saved.Library.Books.Single();
+        Assert.Equal((BookState.Finished, 0, 0.0), (b.State, b.FileIndex, b.PositionSec));
+    }
+
     // As at start: the last book loads paused, so nothing has played yet when next chapter ends it.
     [Fact]
     public void ABookEndedBeforeItPlayedSavesNoListeningTime()

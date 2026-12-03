@@ -89,11 +89,9 @@ public sealed partial class PlaybackController : ObservableObject
             return false;
         }
         _player.Speed = Speed;
-        var start = Math.Max(posSec, book.SkipStartSec);
-        _player.PositionSec = start;
+        _player.PositionSec = Math.Max(posSec, book.SkipStartSec);
         FileIndex = fileIndex;
-        book.FileIndex = fileIndex;
-        book.PositionSec = start;
+        SavePosition();
         _silence.Reset();
         Refresh();
         return true;
@@ -306,7 +304,8 @@ public sealed partial class PlaybackController : ObservableObject
     {
         if (CurrentBook is null || !_player.IsOpen) return;
         CurrentBook.FileIndex = FileIndex;
-        CurrentBook.PositionSec = _player.PositionSec;
+        // The skipped opening is not listening, so a place inside it is saved as the start; opening applies the skip again.
+        CurrentBook.PositionSec = _player.PositionSec > CurrentBook.SkipStartSec ? _player.PositionSec : 0;
     }
 
     private void AccumulateStats()
