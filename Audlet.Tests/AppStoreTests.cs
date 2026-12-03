@@ -131,6 +131,41 @@ public class AppStoreTests : IDisposable
         Assert.Null(ToastAtStart());
     }
 
+    // A newer Audlet may write a state, kind or setting this one does not know; only that field falls back.
+    [Fact]
+    public void AValueOrFieldFromANewerVersionKeepsTheRestOfTheFile()
+    {
+        File.WriteAllText(Path.Combine(_dir, "library.json"), """
+            { "books": [
+              { "id": "C:\\b\\one", "title": "One", "state": "Abandoned", "positionSec": 33, "rating": 5,
+                "history": [ { "kind": "Teleport", "fileIndex": 0, "positionSec": 12, "atUtc": "2026-12-01T10:00:00Z" } ] },
+              { "id": "C:\\b\\two", "title": "Two", "state": "Finished" } ] }
+            """);
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), """{ "theme": "Nord", "endOfBookAction": "Shuffle", "sortMode": 3, "newOption": { "a": 1 } }""");
+
+        var store = new AppStore(_dir);
+        store.Load();
+
+        Assert.Equal(["One", "Two"], store.Library.Books.Select(b => b.Title));
+        var one = store.Library.Books[0];
+        Assert.Equal((BookState.New, 33.0), (one.State, one.PositionSec));
+        Assert.Equal((HistoryKind.Seek, 12.0), (one.History.Single().Kind, one.History.Single().PositionSec));
+        Assert.Equal(BookState.Finished, store.Library.Books[1].State);
+        Assert.Equal(("Nord", EndOfBookAction.Stop, SortMode.RecentlyPlayed), (store.Settings.Theme, store.Settings.EndOfBookAction, store.Settings.SortMode));
+        Assert.False(File.Exists(Path.Combine(_dir, "library.json.bad")));
+    }
+
+    [Fact]
+    public void EnumsAreStillWrittenByName()
+    {
+        var store = new AppStore(_dir);
+        store.Load();
+        store.Library.Books.Add(new Book { Id = @"C:\b\one", State = BookState.Finished });
+        store.SaveNow();
+
+        Assert.Contains("\"state\": \"Finished\"", File.ReadAllText(Path.Combine(_dir, "library.json")));
+    }
+
     [Fact]
     public void AnEarlierDamagedFileIsKeptWhenAnotherOneIsSetAside()
     {
