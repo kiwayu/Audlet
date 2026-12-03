@@ -144,6 +144,9 @@
                     <TextBlock x:Name="ThemeLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Theme" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=ThemeLabel}" Grid.Row="1" Grid.Column="1" Width="160" HorizontalAlignment="Left" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
                 </Grid>
             </Border>
+
+            <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" Margin="0,16,0,0"
+                       Text="Audio by BASS and BASS_FX from Un4seen Developments. Speed by SoundTouch. Tags by Audio Tools Library." />
         </StackPanel>
     </ScrollViewer>
 </UserControl>
