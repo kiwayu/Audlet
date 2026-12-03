@@ -167,7 +167,10 @@ public class PlayerTests
 
             Assert.True(Math.Abs(popup.Top - button.Bottom) <= 3 || Math.Abs(popup.Bottom - button.Top) <= 3, $"pop-up {popup} against its button {button}");
             Assert.True(popup.Left < button.Right && popup.Right > button.Left, $"pop-up {popup} against its button {button}");
+            // Focus goes into the pop-up, on its first control, and back to the button when Escape closes it.
+            Assert.Equal(ControlType.Slider, app.WaitForFocus("Speed").Current.ControlType);
             app.Press(Key.Escape);
+            app.WaitForFocus("Speed 1.00x");
         }
     }
 }
