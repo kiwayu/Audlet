@@ -52,9 +52,12 @@ public static class Keybindings
         ["SpeedUp"] = "Up", ["SpeedDown"] = "Down", ["Bookmark"] = "B", ["Lock"] = "Ctrl+L",
     };
 
+    // Tab and Shift+Tab move keyboard focus, so a shortcut must never take them.
+    public static bool MovesFocus(string gesture) => gesture is "Tab" or "Shift+Tab";
+
     // Older settings files lack newer actions, so missing entries fall back to the default rather than going unbound.
     public static string Gesture(Settings s, string action) =>
-        s.Keys.TryGetValue(action, out var g) ? g : Defaults().GetValueOrDefault(action, "");
+        s.Keys.TryGetValue(action, out var g) ? (MovesFocus(g) ? "" : g) : Defaults().GetValueOrDefault(action, "");
 
     public static string? ActionFor(Settings s, string gesture) =>
         Actions.Select(a => a.Action).FirstOrDefault(a => Gesture(s, a) == gesture);

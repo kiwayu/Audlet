@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Audlet.Models;
 using Audlet.ViewModels;
 
 namespace Audlet.Views;
@@ -21,7 +22,8 @@ public partial class SettingsView : UserControl
     // Whether the shortcut being recorded took the key press; static so a test needs no view.
     public static bool Record(KeyRow row, Key key, ModifierKeys mods, SettingsViewModel vm)
     {
-        if (!row.Capturing) return false;
+        // Tab still moves focus on, which ends the recording, so the keyboard can always leave the button.
+        if (!row.Capturing || Keybindings.MovesFocus(KeyGestures.Format(key, mods))) return false;
         if (KeyGestures.IsModifier(key)) return true;
         row.Capturing = false;
         if (key != Key.Escape) vm.SetKey(row, KeyGestures.Format(key, mods));

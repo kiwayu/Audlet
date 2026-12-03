@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Audlet.Audio;
 using Audlet.Data;
 using Audlet.Library;
@@ -62,6 +63,38 @@ public class KeyRebindingTests : IDisposable
         Assert.Equal(1, reloads);
         // In-app shortcuts are a separate list and keep their own gestures.
         Assert.Equal("Left", Keybindings.Gesture(_store.Settings, "Rewind"));
+    }
+
+    [Theory]
+    [InlineData(ModifierKeys.None)]
+    [InlineData(ModifierKeys.Shift)]
+    public void RecordingLetsTabMoveFocusOnInsteadOfTakingIt(ModifierKeys mods)
+    {
+        var row = Row("PlayPause");
+        row.Capturing = true;
+
+        // Not taken, so Tab moves focus on as usual and the lost focus ends the recording.
+        Assert.False(SettingsView.Record(row, Key.Tab, mods, _vm));
+        Assert.Equal("Space", Keybindings.Gesture(_store.Settings, "PlayPause"));
+        Assert.True(SettingsView.Record(row, Key.P, ModifierKeys.None, _vm));
+        Assert.Equal("P", Keybindings.Gesture(_store.Settings, "PlayPause"));
+    }
+
+    // Taking the default back could give two actions one key; not set leaves Tab moving focus and the action free to bind.
+    [Fact]
+    public void ATabShortcutSavedEarlierCountsAsNotSet()
+    {
+        var dir = Path.Combine(_dir, "older");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "keys": { "PlayPause": "Tab", "Rewind": "Shift+Tab", "Bookmark": "Space" } }""");
+        var store = new AppStore(dir) { DebounceMs = Timeout.Infinite };
+        store.Load();
+
+        Assert.Equal("", Keybindings.Gesture(store.Settings, "PlayPause"));
+        Assert.Equal("", Keybindings.Gesture(store.Settings, "Rewind"));
+        Assert.Null(Keybindings.ActionFor(store.Settings, "Tab"));
+        Assert.Null(Keybindings.ActionFor(store.Settings, "Shift+Tab"));
+        Assert.Equal("Bookmark", Keybindings.ActionFor(store.Settings, "Space"));
     }
 
     [Fact]
