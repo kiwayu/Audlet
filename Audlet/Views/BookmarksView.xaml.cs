@@ -10,7 +10,18 @@ public partial class BookmarksView : UserControl
 
     private void Row_Click(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is Button) return;
-        if (sender is Border { DataContext: BookmarkRow r } && DataContext is BookmarksViewModel vm) vm.OpenCommand.Execute(r);
+        if (e.OriginalSource is not Button) Open(sender);
+    }
+
+    private void Row_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        Open(sender);
+        e.Handled = true;
+    }
+
+    private void Open(object row)
+    {
+        if (row is Border { DataContext: BookmarkRow r } && DataContext is BookmarksViewModel vm) vm.OpenCommand.Execute(r);
     }
 }
