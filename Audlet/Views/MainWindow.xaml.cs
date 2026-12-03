@@ -67,13 +67,13 @@ public partial class MainWindow : Window
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
         Vm.Controller.ResetSleep();
-        // Text boxes keep their keys, and so does a shortcut button in Settings while it waits for a key press.
-        if (Keyboard.FocusedElement is TextBox or Button { Tag: "key" }) return;
+        // Text boxes keep their keys but Escape, which none of them uses, and a shortcut button in Settings keeps every key while it waits for a key press.
+        if (Keyboard.FocusedElement is Button { Tag: "key" } || Keyboard.FocusedElement is TextBox && e.Key != Key.Escape) return;
         var c = Vm.Controller; var s = Vm.Store.Settings;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         switch (key)
         {
-            case Key.Escape when Vm.Section == Section.NowPlaying: Vm.Section = Section.Library; e.Handled = true; return;
+            case Key.Escape: if (Escape(Vm, Keyboard.FocusedElement is TextBox, () => Content.Content is NowPlayingView v && v.ClosePopups())) e.Handled = true; return;
             case Key.MediaPlayPause: c.TogglePlay(); e.Handled = true; return;
             case Key.MediaNextTrack: c.NextChapter(); e.Handled = true; return;
             case Key.MediaPreviousTrack: c.PrevChapter(); e.Handled = true; return;
@@ -111,6 +111,16 @@ public partial class MainWindow : Window
             _ => false,
         };
         return kept ? null : Keybindings.ActionFor(s, KeyGestures.Format(key, mods));
+    }
+
+    // What sits on top answers first: the doze prompt keeps going, then an open pop-up closes; static so a test needs no window.
+    public static bool Escape(MainViewModel vm, bool typing, Func<bool> closePopup)
+    {
+        if (vm.Controller.DozePromptVisible) { vm.Controller.ClearDoze(); return true; }
+        if (closePopup()) return true;
+        if (typing || vm.Section != Section.NowPlaying) return false;   // leaving would drop a bookmark note being typed
+        vm.Section = Section.Library;
+        return true;
     }
 
     private void ShowSection()

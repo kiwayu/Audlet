@@ -67,6 +67,13 @@ public partial class NowPlayingView : UserControl
     private void NextChapter_Click(object s, RoutedEventArgs e) => Vm.Controller.NextChapter();
     private void QuickBookmark_Click(object s, RoutedEventArgs e) => Vm.AddBookmarkCommand.Execute(null);
 
+    public bool ClosePopups()
+    {
+        var open = ((Grid)Content).Children.OfType<Popup>().Where(p => p.IsOpen).ToList();
+        open.ForEach(p => p.IsOpen = false);
+        return open.Count > 0;
+    }
+
     private void Speed_Click(object s, RoutedEventArgs e) => SpeedPopup.IsOpen = true;
     private void Sleep_Click(object s, RoutedEventArgs e) => SleepPopup.IsOpen = true;
     private void Eq_Click(object s, RoutedEventArgs e) => EqPopup.IsOpen = true;
