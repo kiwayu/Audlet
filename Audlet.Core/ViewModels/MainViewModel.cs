@@ -90,10 +90,12 @@ public sealed partial class MainViewModel : ObservableObject
         IsScanning = true;
         try
         {
+            var library = Store.Library;
             var roots = Store.Settings.RootFolders.ToList();
             var progress = new Progress<string>(p => ScanStatus = Path.GetFileName(p));
             var loose = Store.Settings.LooseFiles.ToList();
             var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
+            if (Store.Library != library) return;   // a restore has read a backup in and Audlet is restarting: the scan belongs to the old library
             foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
                 Store.Settings.BookMoved(from, to);
             Controller.UnloadIfRemoved();   // the merge drops a book with nothing to lose once its folder has left Settings

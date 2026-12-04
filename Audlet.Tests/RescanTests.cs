@@ -146,6 +146,34 @@ public class RescanTests : IDisposable
         Assert.Equal("Piranesi", saved.Library.Books.Single().Title);
     });
 
+    // Restore reads the backup's files in and quits, and the save on quit writes them back. A scan that ends in between
+    // must not merge what it found into the restored library or let go of the loaded book, whose object it replaced.
+    [Fact]
+    public void ARescanThatEndsAfterARestoreLeavesTheRestoredLibraryAsItIs() => OnUiThread(async () =>
+    {
+        AppSession.WriteTone(Path.Combine(Root, "Dune", "01.wav"), 1, 440);
+        var store = new AppStore(Data) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        store.Settings.RootFolders.Add(Root);
+        var vm = new MainViewModel(store, new PlaybackController(new FakePlayer(), store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new WpfShell());
+        await vm.RescanAsync();
+        var dune = store.Library.Books.Single();
+        vm.Controller.LoadBook(dune, play: false);
+        store.SaveNow();   // the backup
+        AppSession.WriteTone(Path.Combine(Root, "Piranesi", "01.wav"), 1, 500);
+
+        var scan = vm.RescanAsync();
+        store.Load();   // as Restore does once the backup's files are in place
+        await scan;
+        store.SaveNow();   // the save on quit
+
+        Assert.False(vm.IsScanning);
+        var saved = new AppStore(Data);
+        saved.Load();
+        Assert.Equal(["Dune"], saved.Library.Books.Select(b => b.Title));
+        Assert.Equal(dune.Id, saved.Settings.LastBookId);
+    });
+
     [Fact]
     public async Task ARescanThatFailsDoesNotLeaveTheLibraryScanning()
     {
