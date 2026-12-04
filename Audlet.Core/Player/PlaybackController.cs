@@ -80,6 +80,24 @@ public sealed partial class PlaybackController : ObservableObject
         if (play) Play();
     }
 
+    // A loaded book that has left the library is let go with its place unsaved, as the listener chose to drop it: nothing
+    // plays it or saves onto it, it is not opened at the next start, and everything is as it is with no book loaded.
+    public void UnloadIfRemoved()
+    {
+        if (CurrentBook is null || Books.Contains(CurrentBook)) return;
+        AccumulateStats();
+        _player.Close();
+        _level.Stop();
+        IsPlaying = false;
+        StopSleep();
+        DozePromptVisible = false;
+        _timeline = null;
+        (FileIndex, PositionSec) = (0, 0);
+        CurrentBook = null;
+        _store.Settings.LastBookId = null;
+        Refresh();
+    }
+
     private bool OpenFile(int fileIndex, double posSec)
     {
         var book = CurrentBook!;

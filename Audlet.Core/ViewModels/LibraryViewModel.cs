@@ -79,6 +79,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     {
         if (!_main.Shell.Confirm("Remove this book from the library? Its saved place and bookmarks will be removed. The files stay on disk.", "Remove from library", cancelByDefault: true)) return;
         _main.Store.Library.Books.Remove(b);
+        _main.Controller.UnloadIfRemoved();
         _main.Store.Settings.Queue.RemoveAll(id => id.Equals(b.Id, StringComparison.OrdinalIgnoreCase));
         _main.Store.SaveSoon();
         Refresh();

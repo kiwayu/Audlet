@@ -35,7 +35,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Store = store; Controller = controller; Covers = covers; Shell = shell;
         FirstRun = store.Settings.RootFolders.Count == 0 && store.Settings.LooseFiles.Count == 0;
-        controller.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlaybackController.Toast) && controller.Toast is { } t) ShowToast(t); };
+        controller.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlaybackController.Toast) && controller.Toast is { } t) ShowToast(t);
+            // Now Playing shows a loaded book, so it closes when the book leaves the library.
+            if (e.PropertyName == nameof(PlaybackController.CurrentBook) && controller.CurrentBook is null && Section == Section.NowPlaying) Section = Section.Library;
+        };
         if (store.LoadNotice is { } notice) ShowToast(notice);
     }
 
@@ -91,6 +96,7 @@ public sealed partial class MainViewModel : ObservableObject
             var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
             foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
                 Store.Settings.BookMoved(from, to);
+            Controller.UnloadIfRemoved();   // the merge drops a book with nothing to lose once its folder has left Settings
             SeriesInfo.Label(Store.Library.Books);
             await Task.Run(() =>
             {

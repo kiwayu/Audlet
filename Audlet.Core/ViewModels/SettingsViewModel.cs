@@ -98,6 +98,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (withState > 0 && !_main.Shell.Confirm(text, "Remove folder", cancelByDefault: true)) return;
         S.RootFolders.Remove(folder); RootFolders.Remove(folder);
         _main.Store.Library.Books.RemoveAll(leaving.Contains);
+        _main.Controller.UnloadIfRemoved();   // now, not after the rescan: that can take a while, or be skipped while one runs
         await _main.RescanAsync();
     }
 
@@ -111,6 +112,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         S.LooseFiles.Remove(file); LooseFiles.Remove(file);
         _main.Store.Library.Books.RemoveAll(leaving.Contains);
+        _main.Controller.UnloadIfRemoved();
         await _main.RescanAsync();
     }
     [RelayCommand] private async Task Rescan() => await _main.RescanAsync();

@@ -2,8 +2,10 @@ using System.Reflection;
 using Windows.Media;
 using Audlet.Audio;
 using Audlet.Data;
+using Audlet.Library;
 using Audlet.Models;
 using Audlet.Player;
+using Audlet.ViewModels;
 using Audlet.Views;
 
 namespace Audlet.Tests;
@@ -50,5 +52,25 @@ public class MediaControlsTests : IDisposable
         controller.LoadBook(dune, play: false);
         await Until(() => overlay.Thumbnail is not null);
         Assert.NotNull(overlay.Thumbnail);
+    });
+
+    // As at a start with no book to open: Windows is told nothing is open, not that a nameless book is paused.
+    [Fact]
+    public void ABookTakenOutOfTheLibraryLeavesTheMediaOverlay() => AppThread.Run(async () =>
+    {
+        var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        var dune = new Book { Id = Path.Combine(_dir, "Dune"), Title = "Dune", Missing = true };
+        store.Library.Books.Add(dune);
+        var main = new MainViewModel(store, new PlaybackController(_player, store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new FakeShell { Confirms = true });
+        var smtc = (SystemMediaTransportControls)typeof(MediaControls).GetField("_smtc", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(new MediaControls(main.Controller))!;
+        main.Controller.LoadBook(dune, play: false);
+        await Until(() => smtc.PlaybackStatus == MediaPlaybackStatus.Paused);
+        Assert.Equal("Dune", smtc.DisplayUpdater.MusicProperties.Title);
+
+        new LibraryViewModel(main, Section.Library).RemoveFromLibraryCommand.Execute(dune);
+        await Until(() => smtc.PlaybackStatus == MediaPlaybackStatus.Closed);
+
+        Assert.Equal((MediaPlaybackStatus.Closed, ""), (smtc.PlaybackStatus, smtc.DisplayUpdater.MusicProperties.Title));
     });
 }

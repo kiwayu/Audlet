@@ -66,7 +66,9 @@ public sealed class MediaControls
         string? key = null;
         try
         {
-            _smtc.PlaybackStatus = _controller.IsPlaying ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
+            // With no book loaded, as at a start with none, nothing is open rather than a nameless book paused.
+            _smtc.PlaybackStatus = _controller.CurrentBook is null ? MediaPlaybackStatus.Closed
+                : _controller.IsPlaying ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
             var u = _smtc.DisplayUpdater;
             u.Type = MediaPlaybackType.Music;
             u.MusicProperties.Title = _controller.CurrentBook?.Title ?? "";
