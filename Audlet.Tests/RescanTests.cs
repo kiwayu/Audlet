@@ -195,8 +195,9 @@ public class RescanTests : IDisposable
         Assert.Equal("Piranesi", saved.Library.Books.Single().Title);
     }
 
+    // One asked for while a scan runs is done by that scan, which goes round again once, so the library changes once.
     [Fact]
-    public async Task ARescanStartedWhileOneRunsDoesNothing()
+    public async Task ARescanStartedWhileOneRunsIsDoneByIt()
     {
         AppSession.WriteTone(Path.Combine(Root, "Piranesi", "01.wav"), 1, 500);
         var store = new AppStore(Data) { DebounceMs = Timeout.Infinite };
@@ -211,4 +212,48 @@ public class RescanTests : IDisposable
         Assert.Equal(1, changed);
         Assert.Single(store.Library.Books);
     }
+
+    // The scan at start read the folder list before the folder was removed, so what it found there must never come back.
+    [Fact]
+    public void AFolderRemovedWhileAScanRunsDoesNotComeBackWithIt() => OnUiThread(async () =>
+    {
+        AppSession.WriteTone(Path.Combine(Root, "Dune", "01.wav"), 1, 440);
+        var store = new AppStore(Data) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        store.Settings.RootFolders.Add(Root);
+        var vm = new MainViewModel(store, new PlaybackController(new FakePlayer(), store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new FakeShell { Confirms = true });
+        await vm.RescanAsync();
+        vm.Controller.LoadBook(store.Library.Books.Single(), play: true);
+
+        var scan = vm.RescanAsync();
+        await new SettingsViewModel(vm).RemoveRootCommand.ExecuteAsync(Root);
+        var cameBack = false;
+        while (!scan.IsCompleted) { cameBack |= store.Library.Books.Count > 0; await Dispatcher.Yield(DispatcherPriority.Background); }
+        await scan;
+
+        Assert.False(cameBack);
+        Assert.Empty(store.Library.Books);
+        var saved = new AppStore(Data);
+        saved.Load();
+        Assert.Empty(saved.Library.Books);
+    });
+
+    [Fact]
+    public void AFolderAddedWhileAScanRunsIsScannedWhenItEnds() => OnUiThread(async () =>
+    {
+        AppSession.WriteTone(Path.Combine(Root, "Dune", "01.wav"), 1, 440);
+        var more = Path.Combine(_dir, "more");
+        AppSession.WriteTone(Path.Combine(more, "Emma", "01.wav"), 1, 600);
+        var store = new AppStore(Data) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        store.Settings.RootFolders.Add(Root);
+        var vm = new MainViewModel(store, new PlaybackController(new FakePlayer(), store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new FakeShell { Answer = more });
+
+        var scan = vm.RescanAsync();
+        await new SettingsViewModel(vm).AddRootCommand.ExecuteAsync(null);
+        await scan;
+
+        Assert.Equal(["Dune", "Emma"], store.Library.Books.Select(b => b.Title).Order());
+        Assert.False(vm.IsScanning);
+    });
 }

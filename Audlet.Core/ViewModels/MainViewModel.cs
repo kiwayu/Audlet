@@ -83,34 +83,43 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand] public void ToggleNowPlaying() => Section = Section == Section.NowPlaying ? Section.Library : Section.NowPlaying;
 
+    private bool _rescanAgain;
+
+    // A scan reads the folder lists as it begins, so a rescan asked for while one runs, as when a folder is added or
+    // removed, has it go round once more when it ends, however many were asked for.
     [RelayCommand]
     public async Task RescanAsync()
     {
-        if (IsScanning) return;
+        if (IsScanning) { _rescanAgain = true; return; }
         IsScanning = true;
         try
         {
             var library = Store.Library;
-            var roots = Store.Settings.RootFolders.ToList();
             var progress = new Progress<string>(p => ScanStatus = Path.GetFileName(p));
-            var loose = Store.Settings.LooseFiles.ToList();
-            var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
-            if (Store.Library != library) return;   // a restore has read a backup in and Audlet is restarting: the scan belongs to the old library
-            foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
-                Store.Settings.BookMoved(from, to);
-            Controller.UnloadIfRemoved();   // the merge drops a book with nothing to lose once its folder has left Settings
-            SeriesInfo.Label(Store.Library.Books);
-            await Task.Run(() =>
+            do
             {
-                foreach (var b in Store.Library.Books.Where(b => !b.Missing))
+                _rescanAgain = false;
+                var roots = Store.Settings.RootFolders.ToList();
+                var loose = Store.Settings.LooseFiles.ToList();
+                var scanned = await Task.Run(() => new LibraryScanner(MetadataReader.Read).Scan(roots, progress, loose));
+                if (Store.Library != library) return;   // a restore has read a backup in and Audlet is restarting: the scan belongs to the old library
+                if (_rescanAgain) continue;   // read before the folders changed: merged, it would bring back a removed folder's books or a renamed book's old name
+                foreach (var (from, to) in LibraryMerger.Merge(Store.Library.Books, scanned, roots, loose))
+                    Store.Settings.BookMoved(from, to);
+                Controller.UnloadIfRemoved();   // the merge drops a book with nothing to lose once its folder has left Settings
+                SeriesInfo.Label(Store.Library.Books);
+                await Task.Run(() =>
                 {
-                    // A cover path that no longer exists (the cache folder moved, or the file was cleaned up) is rebuilt.
-                    if (b.CoverPath is not null && !File.Exists(b.CoverPath)) b.CoverPath = null;
-                    b.CoverPath ??= Covers.Ensure(b);
-                }
-            });
-            // Written on a worker thread from a copy taken here, so the UI thread stays free and may change lists meanwhile.
-            await Store.SaveCopyAsync();
+                    foreach (var b in Store.Library.Books.Where(b => !b.Missing))
+                    {
+                        // A cover path that no longer exists (the cache folder moved, or the file was cleaned up) is rebuilt.
+                        if (b.CoverPath is not null && !File.Exists(b.CoverPath)) b.CoverPath = null;
+                        b.CoverPath ??= Covers.Ensure(b);
+                    }
+                });
+                // Written on a worker thread from a copy taken here, so the UI thread stays free and may change lists meanwhile.
+                await Store.SaveCopyAsync();
+            } while (_rescanAgain);
         }
         finally { IsScanning = false; ScanStatus = ""; }
         FirstRun = Store.Settings.RootFolders.Count == 0 && Store.Settings.LooseFiles.Count == 0;

@@ -90,7 +90,7 @@ public class RemovedBookTests : IDisposable
         var main = Main(store);
         await main.RescanAsync();
         main.Controller.LoadBook(store.Library.Books.Single(), play: true);
-        main.IsScanning = true;   // the scan at start is still running, so the rescan after the removal does nothing
+        main.IsScanning = true;   // the scan at start is still running, so the rescan after the removal waits for it to end
 
         await new SettingsViewModel(main).RemoveRootCommand.ExecuteAsync(folder);
 
