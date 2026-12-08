@@ -43,6 +43,13 @@ public static class ThemeService
         foreach (var k in (string[])["TextOnAccentFillColorPrimaryBrush", "CheckBoxCheckGlyphForeground", "CheckBoxCheckGlyphForegroundPressed",
             "ToggleButtonForegroundChecked", "ToggleButtonForegroundCheckedPressed"])
             Set(r, k, theme.AccentText);
+        // Control rims keep the gradients of the .NET 9 Fluent theme, which .NET 10 redrew; these are its stroke colours.
+        // High contrast draws them in the window text colour. A plain button's hover rim is the control rim, as in .NET 9.
+        var hc = SystemParameters.HighContrast;
+        var rim = hc ? SystemColors.WindowTextBrush : white ? Rim("#18FFFFFF", 0.33, "#12FFFFFF", 1, absolute: true) : Rim("#29000000", 0.025, "#0F000000", 0.075);
+        r["ControlElevationBorderBrush"] = r["ButtonBorderBrushPointerOver"] = rim;
+        r["AccentControlElevationBorderBrush"] = hc ? rim : Rim(white ? "#23000000" : "#66000000", 0.025, "#14FFFFFF", 0.075);
+        r["TextControlElevationBorderBrush"] = hc ? rim : Rim(white ? "#8BFFFFFF" : "#72000000", 0.025, white ? "#12FFFFFF" : "#0F000000", 0.05);
         r["GlassPanelBrush"] = Frozen(new LinearGradientBrush(
             [new GradientStop(C(white ? "#2EFFFFFF" : "#B3FFFFFF"), 0), new GradientStop(C(white ? "#14FFFFFF" : "#8AFFFFFF"), 1)], new Point(0, 0), new Point(0, 1)));
         r["GlassRimBrush"] = Frozen(new LinearGradientBrush(
@@ -55,6 +62,11 @@ public static class ThemeService
 
     private static Brush Frozen(Brush b) { b.Freeze(); return b; }
     private static void Set(ResourceDictionary r, string key, string hex) => r[key] = Frozen(new SolidColorBrush(C(hex)));
+
+    // From the bottom edge up across the control, or from the top edge down over 3 px when absolute.
+    private static Brush Rim(string a, double atA, string b, double atB, bool absolute = false) => Frozen(absolute
+        ? new LinearGradientBrush([new GradientStop(C(a), atA), new GradientStop(C(b), atB)], new Point(0, 0), new Point(0, 3)) { MappingMode = BrushMappingMode.Absolute }
+        : new LinearGradientBrush([new GradientStop(C(a), atA), new GradientStop(C(b), atB)], new Point(0, 1), new Point(0, 0)));
 
     private static bool SystemIsDark()
     {
