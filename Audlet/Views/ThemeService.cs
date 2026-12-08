@@ -50,6 +50,8 @@ public static class ThemeService
         r["ControlElevationBorderBrush"] = r["ButtonBorderBrushPointerOver"] = rim;
         r["AccentControlElevationBorderBrush"] = hc ? rim : Rim(white ? "#23000000" : "#66000000", 0.025, "#14FFFFFF", 0.075);
         r["TextControlElevationBorderBrush"] = hc ? rim : Rim(white ? "#8BFFFFFF" : "#72000000", 0.025, white ? "#12FFFFFF" : "#0F000000", 0.05);
+        // The combo box chevron as .NET 9 drew it: secondary text on dark, primary text on light, grey text in high contrast.
+        r["ComboBoxDropDownGlyphForeground"] = hc ? SystemColors.GrayTextBrush : Frozen(new SolidColorBrush(C(white ? "#C5FFFFFF" : "#E4000000")));
         r["GlassPanelBrush"] = Frozen(new LinearGradientBrush(
             [new GradientStop(C(white ? "#2EFFFFFF" : "#B3FFFFFF"), 0), new GradientStop(C(white ? "#14FFFFFF" : "#8AFFFFFF"), 1)], new Point(0, 0), new Point(0, 1)));
         r["GlassRimBrush"] = Frozen(new LinearGradientBrush(
