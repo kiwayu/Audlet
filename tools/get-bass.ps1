@@ -9,7 +9,7 @@ $packages = @(
   @{ zip = 'bass24.zip';     dll = 'bass.dll';     sha256 = '3a03ec9a33d0f4f9d167660da51c8bb1432e8977496995455ab137277d69636e' },
   @{ zip = 'bass_fx24.zip';  dll = 'bass_fx.dll';  sha256 = 'a4baf602865941963127acb15ed12627d108189f99c2757970432ae7da0366cd'; url = 'https://www.un4seen.com/files/z/0/bass_fx24.zip' },
   @{ zip = 'bassflac24.zip'; dll = 'bassflac.dll'; sha256 = '147280210f62a80e52094e1822e73a16fd3b1a8c9c857c24dcca7dcfcb4ffa14' },
-  @{ zip = 'bassopus24.zip'; dll = 'bassopus.dll'; sha256 = '1fb6e033289ea968ca1fd02dea154a2e5d06bb9c2e33cdeda277e63084d9ad20' },
+  @{ zip = 'bassopus24.zip'; dll = 'bassopus.dll'; sha256 = 'fbf00bbc186acb7f9dcf9e0ea2ae0109741074082f2d4d3aa38c2d603942c7c7' },
   @{ zip = 'basswv24.zip';   dll = 'basswv.dll';   sha256 = '813801639bb140fa8f6baa8aa03aeac47225e1e876fe943367f91c38f79c1eca' }
 )
 foreach ($p in $packages) {
