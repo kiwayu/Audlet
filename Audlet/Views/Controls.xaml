@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Windows controls keep the look the Fluent theme of .NET 9 gave them where .NET 10 changed it.
+         Colours still come from the theme; the sizes it changed are written out. -->
+
+    <!-- Splitters stay invisible: .NET 10 gives them a style that is 8 px wide at least and draws a grip. -->
+    <Style TargetType="GridSplitter" />
+</ResourceDictionary>
