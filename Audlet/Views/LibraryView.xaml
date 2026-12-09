@@ -15,7 +15,6 @@
         <c:SortName x:Key="SortName" />
         <c:GroupName x:Key="GroupName" />
         <c:BoolToVisibility x:Key="Vis" />
-        <c:BoolToVisibility x:Key="NotVis" Invert="True" />
         <c:CardName x:Key="CardName" />
         <!-- GlassFocusInset with the card's corners: its stroke runs 2 px inside the card's 16 px rounding, so 14 px. -->
         <Style x:Key="CardFocus">
@@ -96,7 +95,10 @@
         </v:HeaderPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" Visibility="{Binding EmptyText, Converter={StaticResource NotNull}}" Foreground="{DynamicResource GlassMutedBrush}" />
         <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ListView, Converter={StaticResource NotVis}}">
+        <!-- Each pane shows once the view model has said which: a layout before the bindings arrive, as at start, makes neither. -->
+        <Border>
+            <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding ListView}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Border.Style>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
             <!-- The cards and headings are one Tab stop; the arrow keys move between them. -->
             <v:ItemList ItemsSource="{Binding Entries}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -139,6 +141,7 @@
                 </ItemsControl.Resources>
             </v:ItemList>
         </ScrollViewer>
+        </Border>
         <!-- The list view: a row for each book, in a glass panel as the Bookmarks page's rows are, left out while there are none. -->
         <Border>
             <Border.Style>

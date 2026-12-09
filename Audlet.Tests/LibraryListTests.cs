@@ -65,6 +65,23 @@ public class LibraryListTests
         return Task.CompletedTask;
     });
 
+    // The view is laid out once before its bindings arrive, as the window does at start: then it makes neither cards nor
+    // rows, rather than the cards of a pane that is about to be hidden.
+    [Fact]
+    public void ALayoutBeforeTheBindingsArriveMakesNoCardsForTheListView() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        app.Store.Library.Books.AddRange(Enumerable.Range(0, 30).Select(i => Make(app, $"Book {i:00}", "Frank Herbert")));
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) { ListView = true } };
+        view.Measure(new Size(900, 700));
+        view.Arrange(new Rect(0, 0, 900, 700));
+        Assert.DoesNotContain(AppThread.Descendants(view).OfType<ListEntry>(), e => e.Style == view.Resources["Card"]);
+        AppThread.Layout(view, 900, 700);
+        Assert.DoesNotContain(AppThread.Descendants(view).OfType<ListEntry>(), e => e.Style == view.Resources["Card"]);
+        Assert.Contains(AppThread.Descendants(view).OfType<ListEntry>(), e => e.Style == view.Resources["Row"]);
+        return Task.CompletedTask;
+    });
+
     // A row is a list item named as its card is, that Invoke opens; Up and Down walk the rows and headings, Left and Right stay.
     [Fact]
     public void ARowIsNamedOpenedAndWalkedAsACardIs() => AppThread.Run(() =>
