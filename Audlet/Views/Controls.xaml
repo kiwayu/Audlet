@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:v="clr-namespace:Audlet.Views">
     <!-- Windows controls keep the look the Fluent theme of .NET 9 gave them where .NET 10 changed it.
          Colours still come from the theme; the sizes it changed are written out. -->
 
@@ -19,6 +20,9 @@
                 <Grid HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <Grid Grid.Column="0">
+                        <!-- v:Hint.Text, where the text goes, while there is none. -->
+                        <TextBlock x:Name="Hint" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"
+                                   Text="{Binding (v:Hint.Text), RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource GlassMutedBrush}" />
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
                                       HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}" IsDeferredScrollingEnabled="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
                                       IsTabStop="{TemplateBinding ScrollViewer.IsTabStop}" Padding="{TemplateBinding Padding}" TextElement.Foreground="{TemplateBinding Foreground}"
@@ -34,7 +38,7 @@
             <Border x:Name="AccentBorder" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" CornerRadius="{TemplateBinding Border.CornerRadius}" />
         </Grid>
         <ControlTemplate.Triggers>
-            <Trigger Property="Text" Value=""><Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed" /><Setter TargetName="ClearButton" Property="Margin" Value="0" /></Trigger>
+            <Trigger Property="Text" Value=""><Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed" /><Setter TargetName="ClearButton" Property="Margin" Value="0" /><Setter TargetName="Hint" Property="Visibility" Value="Visible" /></Trigger>
             <Trigger Property="IsFocused" Value="True">
                 <Setter TargetName="AccentBorder" Property="BorderThickness" Value="0,0,0,2" />
                 <Setter TargetName="AccentBorder" Property="BorderBrush" Value="{DynamicResource TextControlFocusedBorderBrush}" />
