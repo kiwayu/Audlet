@@ -111,6 +111,13 @@ public sealed class SortName : IValueConverter
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
+// A grouping in words, unlike the sort beside it: "By author", or "No groups".
+public sealed class GroupName : IValueConverter
+{
+    public object Convert(object v, Type t, object p, CultureInfo c) => v is GroupMode.None ? "No groups" : "By " + $"{v}".ToLowerInvariant();
+    public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
 public sealed class LocalTime : IValueConverter
 {
     public object Convert(object v, Type t, object p, CultureInfo c) => v is DateTime d ? d.ToLocalTime().ToString("HH:mm") : "";

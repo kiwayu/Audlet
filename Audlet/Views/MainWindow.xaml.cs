@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using Audlet.Library;
 using Audlet.Models;
 using Audlet.ViewModels;
 
@@ -130,7 +131,7 @@ public partial class MainWindow : Window
             Slider { Name: "Seek" } => false,   // its arrows seek by the rewind step as shortcuts; its own step is 0.1 s
             Slider { Orientation: Orientation.Vertical } => key is Key.Up or Key.Down,
             Slider or GridSplitter => key is Key.Left or Key.Right,   // both splitters here resize columns; a row splitter would keep Up and Down instead
-            Border { DataContext: Book } => key is Key.Enter or Key.Space or Key.Left or Key.Right or Key.Up or Key.Down,   // a library card
+            Border { DataContext: Book or GroupHeading } => key is Key.Enter or Key.Space or Key.Left or Key.Right or Key.Up or Key.Down,   // a library card or a group's heading
             Border { DataContext: Bookmark or BookmarkRow } => key is Key.Enter or Key.Up or Key.Down or Key.Delete,   // a bookmark row: Delete removes it
             Border => key is Key.Enter or Key.Up or Key.Down,   // a Chapters or History row
             ScrollViewer { ScrollableHeight: > 0 } => key is Key.Up or Key.Down,   // a pane with nothing to scroll leaves them speed keys

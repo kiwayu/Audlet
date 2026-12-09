@@ -95,7 +95,8 @@ public sealed class ItemList : ItemsControl
     }
 
     // The focused card stays made while the page scrolls far from it, but its neighbours do not; an arrow brings it back
-    // into view first, as a list box does, so the arrow has neighbours to move to.
+    // into view first, as a list box does, so the arrow has neighbours to move to. Among cards the arrows go by row and
+    // column, onto and past a group's heading; WPF's nearest item in the direction would skip the short last row of a group.
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
@@ -103,7 +104,16 @@ public sealed class ItemList : ItemsControl
         entry.BringIntoView();
         UpdateLayout();   // the scroll, then the cards it brings into view
         UpdateLayout();
+        if (VisualTreeHelper.GetParent(VisualTreeHelper.GetParent(entry)) is not CardPanel) return;
+        e.Handled = true;
+        Next(entry, e.Key)?.Focus();
     }
+
+    // Among cards, the card or heading an arrow key moves to from an entry; null at an edge.
+    public ListEntry? Next(ListEntry from, Key key) =>
+        VisualTreeHelper.GetParent(from) is DependencyObject container && VisualTreeHelper.GetParent(container) is CardPanel panel
+        && panel.Step(ItemContainerGenerator.IndexFromContainer(container), key) is { } next && ItemContainerGenerator.ContainerFromIndex(next) is DependencyObject target
+        && VisualTreeHelper.GetChildrenCount(target) > 0 ? VisualTreeHelper.GetChild(target, 0) as ListEntry : null;
 
     private sealed class ListPeer(ItemList owner) : FrameworkElementAutomationPeer(owner)
     {
@@ -138,9 +148,21 @@ public sealed class ListEntry : Border
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => owner.RaiseEvent(new RoutedEventArgs(InvokedEvent, owner)));
         }
 
-        // Counted among all the list's items, so a library larger than the cards made so far still reads as "3 of 200".
-        protected override int GetPositionInSetCore() => List() is { } list ? list.ItemContainerGenerator.IndexFromContainer(VisualTreeHelper.GetParent(owner)) + 1 : base.GetPositionInSetCore();
-        protected override int GetSizeOfSetCore() => List() is { } list ? list.Items.Count : base.GetSizeOfSetCore();
-        private ItemsControl? List() => VisualTreeHelper.GetParent(owner) is { } container ? ItemsControl.ItemsControlFromItemContainer(container) : null;
+        // Counted among all the list's items of its kind, so a library larger than the cards made so far still reads as
+        // "3 of 200", and a group's heading as one of the headings, not of the books.
+        protected override int GetPositionInSetCore() => Place()?.Position ?? base.GetPositionInSetCore();
+        protected override int GetSizeOfSetCore() => Place()?.Size ?? base.GetSizeOfSetCore();
+
+        private (int Position, int Size)? Place()
+        {
+            if (VisualTreeHelper.GetParent(owner) is not { } container || ItemsControl.ItemsControlFromItemContainer(container) is not { } list) return null;
+            var index = list.ItemContainerGenerator.IndexFromContainer(container);
+            if (index < 0) return null;
+            var kind = list.Items[index].GetType();
+            int position = 0, size = 0;
+            for (var i = 0; i < list.Items.Count; i++)
+                if (list.Items[i].GetType() == kind) { size++; if (i <= index) position++; }
+            return (position, size);
+        }
     }
 }

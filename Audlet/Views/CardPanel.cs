@@ -2,16 +2,19 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using Audlet.Library;
 
 namespace Audlet.Views;
 
 // Lays out equal-width cards as WrapPanel does, but creates only the cards in and near the visible part of the
-// ScrollViewer around the list, so a large library costs about as much as a screenful of books.
+// ScrollViewer around the list, so a large library costs about as much as a screenful of books. A group's heading
+// takes the width of the list, on a row of its own.
 public sealed class CardPanel : VirtualizingPanel
 {
     private readonly CardRows _rows = new();
-    private double _cardHeight;   // a new card's height: every card has one layout (see the card template)
+    private readonly Dictionary<Type, double> _newHeight = [];   // a new card's or heading's height: each kind has one layout (see their templates)
     private ScrollViewer? _scroller;
     private double _slot;
 
@@ -42,40 +45,55 @@ public sealed class CardPanel : VirtualizingPanel
         if (count == 0) { Clear(0, 0); _rows.Reset([], 1); return default; }
         var constraint = new Size(available.Width, double.PositiveInfinity);
         var heights = Heights(count, constraint);
-        if (_slot == 0) _slot = children[0].DesiredSize.Width;
-        var columns = Math.Min(count, CardRows.ColumnsFor(available.Width, _slot));
-        _rows.Reset(heights, columns);
+        if (_slot == 0 && Enumerable.Range(0, count).FirstOrDefault(i => !Spans(items![i]), -1) is >= 0 and var card) _slot = Container(card).DesiredSize.Width;
+        var columns = _slot == 0 ? 1 : Math.Min(count, CardRows.ColumnsFor(available.Width, _slot));
+        bool spans(int i) => Spans(items![i]);
+        _rows.Reset(heights, columns, spans);
 
         // Half a screen above and below the visible part is created too, so scrolling reveals cards that already exist.
         var viewport = _scroller is { ViewportHeight: > 0 } s ? s.ViewportHeight : Window.GetWindow(this) is { Height: > 0 } w ? w.Height : 1080;
         var offset = _scroller?.VerticalOffset ?? 0;
         var (first, last) = _rows.Overlapping(offset - viewport / 2, offset + viewport * 1.5);
-        var start = Math.Min(first * columns, count);
-        var end = Math.Min((last + 1) * columns, count);
+        var start = _rows.FirstItem(Math.Min(first, _rows.Count));
+        var end = _rows.FirstItem(Math.Max(first, last + 1));
         if (Upcoming is { } upcoming && start < end)
         {
-            var from = Math.Max(0, start - columns);
-            upcoming(Enumerable.Range(from, Math.Min(count, end + columns) - from).Select(i => items![i]).ToList());
+            var from = _rows.FirstItem(Math.Max(0, first - 1));
+            upcoming(Enumerable.Range(from, _rows.FirstItem(Math.Min(_rows.Count, last + 2)) - from).Select(i => items![i]).ToList());
         }
         Create(start, end, constraint);
         Clear(start, end);
-        _rows.Reset(Heights(count, constraint), columns);   // with the cards just made, and without those just removed
+        _rows.Reset(Heights(count, constraint), columns, spans);   // with the cards just made, and without those just removed
         return new Size(columns * _slot, _rows.Total);
     }
 
-    // Each item's card height. A card that exists is as tall as it measured; any other card will be as tall as a new card,
-    // measured once on a card made for that.
+    private static bool Spans(object item) => item is GroupHeading;
+
+    // The item an arrow key moves to from an item: a row up or down, or along its row; null at an edge.
+    public int? Step(int item, Key key) => key switch
+    {
+        Key.Up => _rows.Vertical(item, -1),
+        Key.Down => _rows.Vertical(item, +1),
+        Key.Left => _rows.Horizontal(item, -1),
+        Key.Right => _rows.Horizontal(item, +1),
+        _ => null,
+    };
+
+    // Each item's height. A card or heading that exists is as tall as it measured; any other will be as tall as a new one
+    // of its kind, measured once on one made for that.
     private double[] Heights(int count, Size constraint)
     {
         var heights = new double[count];
+        var items = ItemsControl.GetItemsOwner(this).Items;
         var generator = ItemContainerGenerator;
         for (var c = 0; c < InternalChildren.Count; c++)
             if (generator.IndexFromGeneratorPosition(new GeneratorPosition(c, 0)) is >= 0 and var item) heights[item] = InternalChildren[c].DesiredSize.Height;
         for (var i = 0; i < count; i++)
         {
             if (heights[i] > 0) continue;
-            if (_cardHeight == 0) { Create(i, i + 1, constraint); _cardHeight = Container(i).DesiredSize.Height; }
-            heights[i] = _cardHeight;
+            var kind = items[i].GetType();
+            if (!_newHeight.TryGetValue(kind, out var height)) { Create(i, i + 1, constraint); _newHeight[kind] = height = Container(i).DesiredSize.Height; }
+            heights[i] = height;
         }
         return heights;
     }
@@ -83,12 +101,14 @@ public sealed class CardPanel : VirtualizingPanel
     protected override Size ArrangeOverride(Size finalSize)
     {
         var generator = ItemContainerGenerator;
+        var items = ItemsControl.GetItemsOwner(this).Items;
         for (var i = 0; i < InternalChildren.Count; i++)
         {
             var item = generator.IndexFromGeneratorPosition(new GeneratorPosition(i, 0));
-            var row = item / _rows.Columns;
+            var row = _rows.Row(item);
             var child = InternalChildren[i];
-            child.Arrange(new Rect(item % _rows.Columns * _slot, _rows.Top(row), child.DesiredSize.Width, _rows.Height(row)));
+            child.Arrange(Spans(items[item]) ? new Rect(0, _rows.Top(row), finalSize.Width, _rows.Height(row))
+                : new Rect(_rows.Column(item) * _slot, _rows.Top(row), child.DesiredSize.Width, _rows.Height(row)));
         }
         return finalSize;
     }

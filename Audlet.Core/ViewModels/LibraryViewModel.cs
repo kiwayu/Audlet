@@ -12,12 +12,16 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private readonly MainViewModel _main;
     private readonly Section _section;
 
-    public ObservableCollection<Book> Books { get; } = [];
+    // The books the section lists, in order, and the same books as the view shows them: under headings when grouped.
+    public IReadOnlyList<Book> Books { get; private set; } = [];
+    public ObservableCollection<object> Entries { get; } = [];
     public IReadOnlyList<SortMode> SortModes { get; } = Enum.GetValues<SortMode>();
+    public IReadOnlyList<GroupMode> GroupModes { get; } = Enum.GetValues<GroupMode>();
     public string Heading => _section switch { Section.Started => "Started", Section.New => "New", Section.Finished => "Finished", Section.Queue => "Queue", Section.RecentlyAdded => "Recently added", Section.NearlyDone => "Nearly done", Section.Paused => "Paused", _ => "Library" };
 
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private SortMode _sort;
+    [ObservableProperty] private GroupMode _groupBy;
 
     // The one line an empty list shows instead of a blank page; null while it lists books.
     public string? EmptyText => Books.Count > 0 ? null
@@ -28,6 +32,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     {
         _main = main; _section = section;
         _sort = main.Store.Settings.SortMode;
+        _groupBy = main.Store.Settings.GroupBy;
         main.LibraryChanged += Refresh;
         Refresh();
     }
@@ -37,6 +42,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     partial void OnSearchChanged(string value) => Refresh();
     partial void OnSortChanged(SortMode value) { _main.Store.Settings.SortMode = value; _main.Store.SaveSoon(); Refresh(); }
+    partial void OnGroupByChanged(GroupMode value) { _main.Store.Settings.GroupBy = value; _main.Store.SaveSoon(); Refresh(); }
 
     public void Refresh()
     {
@@ -67,8 +73,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
                 SortMode.DateAdded => q.OrderByDescending(b => b.AddedUtc),
                 _ => q.OrderByDescending(b => b.LastPlayedUtc ?? DateTime.MinValue).ThenBy(b => b.Title),
             };
-        Books.Clear();
-        foreach (var b in q) Books.Add(b);
+        Books = q.ToList();
+        Entries.Clear();
+        foreach (var entry in BookGroups.Arrange(Books, GroupBy)) Entries.Add(entry);
         OnPropertyChanged(nameof(EmptyText));
     }
 

@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:Audlet.Converters"
              xmlns:v="clr-namespace:Audlet.Views"
-             xmlns:m="clr-namespace:Audlet.Models;assembly=Audlet.Core">
+             xmlns:m="clr-namespace:Audlet.Models;assembly=Audlet.Core"
+             xmlns:lib="clr-namespace:Audlet.Library;assembly=Audlet.Core">
     <UserControl.Resources>
         <c:TimeConverter x:Key="Time" />
         <c:PercentConverter x:Key="Percent" />
@@ -12,6 +13,7 @@
         <c:PositiveToVisibility x:Key="Started" />
         <c:PercentText x:Key="PercentText" />
         <c:SortName x:Key="SortName" />
+        <c:GroupName x:Key="GroupName" />
         <c:BoolToVisibility x:Key="Vis" />
         <c:CardName x:Key="CardName" />
         <!-- GlassFocusInset with the card's corners: its stroke runs 2 px inside the card's 16 px rounding, so 14 px. -->
@@ -47,6 +49,12 @@
             <MenuItem Header="Remove from library" Command="{Binding PlacementTarget.Tag.RemoveFromLibraryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       Visibility="{Binding PlacementTarget.DataContext.Missing, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource Vis}}" />
         </ContextMenu>
+        <!-- A group's heading, as quiet as the sidebar's. The arrows stop on it, so a screen reader names each group as the arrows enter it. -->
+        <DataTemplate DataType="{x:Type lib:GroupHeading}">
+            <v:ListEntry Focusable="True" FocusVisualStyle="{StaticResource GlassFocusInset}" CornerRadius="8" Padding="12,6" AutomationProperties.Name="{Binding Name}" AutomationProperties.HeadingLevel="Level2">
+                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" />
+            </v:ListEntry>
+        </DataTemplate>
     </UserControl.Resources>
     <DockPanel>
         <v:HeaderPanel DockPanel.Dock="Top" Margin="0,0,0,16">
@@ -65,15 +73,21 @@
                     <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Converter={StaticResource SortName}}" /></Style>
                 </ComboBox.ItemContainerStyle>
             </ComboBox>
+            <ComboBox AutomationProperties.Name="Group by" Width="124" Height="38" Margin="0,0,12,0" ItemsSource="{Binding GroupModes}" SelectedItem="{Binding GroupBy}" VerticalAlignment="Center">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource GroupName}}" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Converter={StaticResource GroupName}}" /></Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
             <Button Style="{StaticResource GlassButton}" Content="New folder..." Command="{Binding NewFolderCommand}" Margin="0,0,8,0" Height="38" Padding="12,7,12,9" />
             <Button Style="{StaticResource GlassButton}" Content="Rescan" Command="{Binding RescanCommand}" Height="38" Padding="12,7,12,9" />
         </v:HeaderPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" Visibility="{Binding EmptyText, Converter={StaticResource NotNull}}" Foreground="{DynamicResource GlassMutedBrush}" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <!-- The cards are one Tab stop; the arrow keys move between them. -->
-            <v:ItemList ItemsSource="{Binding Books}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+            <!-- The cards and headings are one Tab stop; the arrow keys move between them. -->
+            <v:ItemList ItemsSource="{Binding Entries}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
+                <ItemsControl.Resources>
                     <DataTemplate DataType="{x:Type m:Book}">
                         <v:ListEntry Style="{StaticResource Card}" MouseLeftButtonUp="Card_Click" KeyDown="Card_KeyDown" Invoked="Card_Invoked" ContextMenu="{StaticResource CardMenu}"
                                      AutomationProperties.Name="{Binding Converter={StaticResource CardName}}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
@@ -109,7 +123,7 @@
                             </StackPanel>
                         </v:ListEntry>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
+                </ItemsControl.Resources>
             </v:ItemList>
         </ScrollViewer>
     </DockPanel>

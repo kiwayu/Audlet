@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Xml.Linq;
+using Audlet.Library;
 using Audlet.Models;
 using Audlet.ViewModels;
 using Audlet.Views;
@@ -115,6 +116,16 @@ public class ShortcutKeysTests
     [InlineData(Key.Down)]
     public void ALibraryCardTheKeyboardReachedKeepsSpaceAndTheArrows(Key key) =>
         Assert.Null(Shortcut(new Settings(), key, ModifierKeys.None, Card));
+
+    // A group's heading sits among the cards, so the arrows go on from it as from a card, and Left does not rewind.
+    [Theory]
+    [InlineData(Key.Space)]
+    [InlineData(Key.Left)]
+    [InlineData(Key.Right)]
+    [InlineData(Key.Up)]
+    [InlineData(Key.Down)]
+    public void AGroupHeadingKeepsTheKeysOfACard(Key key) =>
+        Assert.Null(Shortcut(new Settings(), key, ModifierKeys.None, () => new Border { DataContext = new GroupHeading("Frank Herbert") }));
 
     [Fact]
     public void ALibraryCardKeepsEnterEvenWhenEnterIsAShortcut()
