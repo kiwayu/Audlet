@@ -42,7 +42,7 @@ public static class ThemeService
         Set(r, "AccentFillBrush", theme.Accent);
         Set(r, "AccentTextBrush", theme.AccentText);
         Set(r, "AccentSoftBrush", "#40" + theme.Accent[3..]);
-        Set(r, "ScrimBrush", white ? "#66000000" : "#33FFFFFF");
+        Set(r, "ScrimBrush", white ? "#66000000" : "#33000000");
         // Windows controls (tabs, check boxes, sliders, field underlines) take the theme accent instead of the Windows one.
         foreach (var k in (string[])["AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush",
             "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",

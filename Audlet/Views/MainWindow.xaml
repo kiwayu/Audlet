@@ -111,8 +111,10 @@
         </Border>
         <!-- Wake prompt after the sleep timer faded the book out -->
         <Grid Visibility="{Binding Controller.DozePromptVisible, Converter={StaticResource Vis}}" KeyboardNavigation.TabNavigation="Cycle">
-            <Rectangle Fill="{DynamicResource ScrimBrush}" />
-            <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{StaticResource GlassRadius}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
+            <!-- The prompt centres below the title bar over the content column; these columns are the sidebar's and the splitter's. -->
+            <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Width, ElementName=SidebarCol}" /><ColumnDefinition Width="6" /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <Rectangle Grid.ColumnSpan="3" Fill="{DynamicResource ScrimBrush}" />
+            <Border Grid.Column="2" Margin="0,40,0,0" Background="{DynamicResource BackgroundBrush}" CornerRadius="{StaticResource GlassRadius}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
             <Border Style="{StaticResource GlassPanel}" Padding="20,16">
             <StackPanel>
                 <TextBlock Text="Rewind to where you dozed off?" FontSize="16" FontWeight="SemiBold" />
