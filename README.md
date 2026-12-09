@@ -58,6 +58,22 @@ Release build: `tools\publish.ps1` produces a self-contained folder in `dist\Aud
 
 mp3, m4a, m4b, aac, ogg, opus, flac, wav, wv, wma. Chapters are read from M4B files and ID3 chapter frames. Covers come from embedded art or a jpg, png, or webp file in the book folder.
 
+## What Audlet writes to Windows
+
+The installer is for your account only and needs no administrator rights. It writes these entries under `HKEY_CURRENT_USER` in the registry, and uninstalling removes them:
+
+- `Software\Classes\Audlet.AudioFile.1`, the file type Audlet opens audio files as, with its icon and the command that opens a file in Audlet.
+- An `Audlet.AudioFile.1` value under `Software\Classes\<type>\OpenWithProgids` for each of the ten types above, which puts Audlet in Explorer's Open with list.
+- `Software\Audlet\Capabilities` and an `Audlet` value under `Software\RegisteredApplications`, which list Audlet on the Default apps page in Windows settings.
+
+It never makes Audlet the default app for a file type. Each type keeps the default it had.
+
+Ticking "Start when you sign in to Windows" in Settings writes an `Audlet` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, the command Windows runs at sign-in. If Task Manager or Settings > Apps > Startup had turned that entry off, ticking the box also clears the record Windows keeps of that under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`, so the entry is on again. Unticking the box removes both, and so does uninstalling. Another copy of Audlet, such as an unzipped one, leaves the entry naming the copy that wrote it for as long as that copy is there.
+
+Windows itself stores the titles and file paths of the books on the taskbar's jump list, in its own list of recent items under `%AppData%\Microsoft\Windows\Recent`. Uninstalling Audlet does not remove them.
+
+Audlet checks GitHub for a newer version each time it starts. With Start with Windows on, that is at every sign-in, unless "Check for new versions on startup" is switched off in Settings.
+
 ## Website
 
 `site/` is the static homepage, served by Cloudflare Pages straight from this repo: production branch `main`, no build command, output directory `site`. The download button, the file size, the release date and the checksum link name one release directly, so `site/index.html` is updated by hand after each release.
