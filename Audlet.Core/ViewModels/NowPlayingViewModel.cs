@@ -67,6 +67,9 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     public string SleepLabel => Controller.SleepActive
         ? (Controller.SleepRemaining > TimeSpan.Zero ? TimeText.Format(Controller.SleepRemaining.TotalSeconds) : "chapter")
         : "Sleep";
+    public string SleepStatus => Controller.SleepActive
+        ? (Controller.SleepRemaining > TimeSpan.Zero ? "Pauses in " + TimeText.Format(Controller.SleepRemaining.TotalSeconds) : "Pauses at end of chapter")
+        : "Sleep timer off";
 
     public NowPlayingViewModel(MainViewModel main)
     {
@@ -91,7 +94,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         if (e.PropertyName is nameof(PlaybackController.CurrentChapter) or nameof(PlaybackController.CurrentBook))
         { RebuildChapters(); RebuildLists(); RebuildTicks(); OnPropertyChanged(nameof(ChapterLabel)); }
         if (e.PropertyName is nameof(PlaybackController.SleepRemaining) or nameof(PlaybackController.SleepActive))
-            OnPropertyChanged(nameof(SleepLabel));
+        { OnPropertyChanged(nameof(SleepLabel)); OnPropertyChanged(nameof(SleepStatus)); }
         // The tick raises BookTotalSec four times a second, paused too, so the finish time also keeps up with the clock.
         if (e.PropertyName is nameof(PlaybackController.BookPositionSec) or nameof(PlaybackController.BookTotalSec) or nameof(PlaybackController.Speed))
             OnPropertyChanged(nameof(FinishText));

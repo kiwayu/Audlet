@@ -236,6 +236,7 @@
             <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{StaticResource GlassRadius}">
                 <Border Style="{StaticResource GlassPanel}">
                     <StackPanel Width="224">
+                        <TextBlock Text="{Binding SleepStatus}" Margin="0,0,0,6" />
                         <!-- Three equal columns of whole pixels; the chips' own margins hang outside, so their edges line up with the buttons below. -->
                         <ItemsControl ItemsSource="{Binding SleepChoices}" Focusable="False" Margin="-2,0">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

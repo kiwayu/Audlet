@@ -63,6 +63,27 @@ public class NowPlayingViewModelTests : IDisposable
         Assert.Equal(("Sleep", ""), (vm.SleepLabel, Bar()));
     }
 
+    // The sleep pop-up reads what the timer will do, and follows it.
+    [Fact]
+    public void TheSleepPopupReadsWhatTheTimerWillDo()
+    {
+        var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        var main = new MainViewModel(store, new PlaybackController(_player, store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new WpfShell());
+        using var vm = new NowPlayingViewModel(main);
+        var raised = new List<string>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
+
+        Assert.Equal("Sleep timer off", vm.SleepStatus);
+        main.Controller.StartSleep(90);
+        Assert.Equal("Pauses in 1:30:00", vm.SleepStatus);
+        Assert.Contains(nameof(vm.SleepStatus), raised);
+        main.Controller.StartSleepUntilChapterEnd();
+        Assert.Equal("Pauses at end of chapter", vm.SleepStatus);
+        main.Controller.StopSleep();
+        Assert.Equal("Sleep timer off", vm.SleepStatus);
+    }
+
     // The finish time is when the rest of the book plays out, in file mode too, as when a file ends is of no use to a listener.
     [Fact]
     public void TheFinishTimeIsWhenTheRestOfTheBookEndsInEitherPositionMode()
