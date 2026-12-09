@@ -11,7 +11,15 @@ public static class ThemeService
     public static void Start(Func<string?> nameGetter)
     {
         Apply(nameGetter());
-        SystemEvents.UserPreferenceChanged += (o, a) => Application.Current.Dispatcher.BeginInvoke(() => Apply(nameGetter()));
+        WhenSystemChanges(() => Application.Current.Dispatcher.BeginInvoke(() => Apply(nameGetter())));
+    }
+
+    // Windows' word that a preference changed can come before WPF has read the high contrast flag again, and with it the
+    // old palette; WPF's own word that the flag changed comes once it has. Public so a test can count the repaints.
+    public static void WhenSystemChanges(Action repaint)
+    {
+        SystemEvents.UserPreferenceChanged += (o, a) => repaint();
+        SystemParameters.StaticPropertyChanged += (o, a) => { if (a.PropertyName == nameof(SystemParameters.HighContrast)) repaint(); };
     }
 
     public static void Apply(string? name)

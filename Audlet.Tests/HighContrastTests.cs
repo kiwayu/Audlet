@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -81,6 +83,25 @@ public class HighContrastTests
         Assert.Equal(SystemColors.HighlightTextColor.ToString(), TextColour(item));
         return Task.CompletedTask;
     });
+
+    // Windows' word that a preference changed can come before WPF has read the high contrast flag again, and the palette
+    // painted then is the old one. WPF's own word that the flag changed comes after it has, so the palette follows that too.
+    [Fact]
+    public void ThePaletteIsPaintedAgainWhenWpfSaysHighContrastChanged()
+    {
+        var field = typeof(SystemParameters).GetField("StaticPropertyChanged", BindingFlags.NonPublic | BindingFlags.Static)!;
+        Delegate[] Handlers() => ((Delegate?)field.GetValue(null))?.GetInvocationList() ?? [];
+        var others = Handlers();
+        var painted = 0;
+        ThemeService.WhenSystemChanges(() => painted++);
+        // Raised to the handler just added only, as WPF raises it to every handler when the flag changes.
+        var raise = (PropertyChangedEventHandler)Handlers().Except(others).Single();
+
+        raise(null, new PropertyChangedEventArgs(nameof(SystemParameters.HighContrast)));
+        Assert.Equal(1, painted);
+        raise(null, new PropertyChangedEventArgs(nameof(SystemParameters.WorkArea)));
+        Assert.Equal(1, painted);
+    }
 
     // Without high contrast the selected sidebar item keeps the theme's soft accent under the theme's text.
     [Fact]
