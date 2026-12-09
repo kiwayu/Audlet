@@ -50,7 +50,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             _ => q,
         };
         if (!string.IsNullOrWhiteSpace(Search))
-            q = q.Where(b => b.Title.Contains(Search, StringComparison.OrdinalIgnoreCase) || b.Author.Contains(Search, StringComparison.OrdinalIgnoreCase));
+            q = q.Where(b => b.Title.Contains(Search, StringComparison.OrdinalIgnoreCase) || b.Author.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                             || b.Narrator?.Contains(Search, StringComparison.OrdinalIgnoreCase) == true);
         if (_section != Section.Queue)
             q = Sort switch
             {

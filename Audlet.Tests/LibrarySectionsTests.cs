@@ -96,4 +96,11 @@ public class LibrarySectionsTests : IDisposable
         vm.Search = " ";
         Assert.Equal(4, vm.Books.Count);
     }
+
+    [Fact]
+    public void SearchMatchesTheNarratorToo()
+    {
+        _store.Library.Books.Single(b => b.Title == "Gamma").Narrator = "Scott Brick";
+        Assert.Equal(["Gamma"], Titles(new LibraryViewModel(_main, Section.Library) { Search = "brick" }));
+    }
 }
