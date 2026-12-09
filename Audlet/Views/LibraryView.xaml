@@ -23,6 +23,11 @@
             <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource CardFocus}" />
             <Style.Triggers><DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger></Style.Triggers>
         </Style>
+        <!-- A line under a card's title, left out when the book has nothing for it. -->
+        <Style x:Key="CardLine" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource GlassMutedBrush}" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Height" Value="16" />
+            <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+        </Style>
         <!-- One menu for every card: it reads the book from the card it opens on. -->
         <ContextMenu x:Key="CardMenu">
             <MenuItem Header="Mark as New" Command="{Binding PlacementTarget.Tag.MarkNewCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
@@ -90,12 +95,16 @@
                                     </Border>
                                 </Grid>
                                 <TextBlock AutomationProperties.AutomationId="CardTitle" Text="{Binding Title}" FontWeight="SemiBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-                                <TextBlock Text="{Binding Author}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" Height="17" />
-                                <TextBlock Text="{Binding Narrator, StringFormat=Narrated by {0}}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" Height="16" Visibility="{Binding Narrator, Converter={StaticResource NotNull}}" />
-                                <TextBlock Text="{Binding CardSubline}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" Height="16" />
+                                <!-- The author, narrator and series or folder the book has, packed under the title in room for all three, so every card is as tall. -->
+                                <StackPanel Height="49">
+                                    <TextBlock Text="{Binding Author}" Style="{StaticResource CardLine}" Height="17" />
+                                    <TextBlock Text="{Binding Narrator, StringFormat=Narrated by {0}}" Style="{StaticResource CardLine}" Visibility="{Binding Narrator, Converter={StaticResource NotNull}}" />
+                                    <TextBlock Text="{Binding CardSubline}" Style="{StaticResource CardLine}" />
+                                </StackPanel>
                                 <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="32" Margin="0,4,0,0" ToolTip="{Binding Description}" />
-                                <ProgressBar Height="4" Margin="0,8,0,4" Maximum="100" BorderThickness="0" Background="{DynamicResource GlassBorderBrush}" Foreground="{DynamicResource AccentFillBrush}"
-                                             Visibility="{Binding BookPositionSec, Converter={StaticResource Started}}">
+                                <ProgressBar Height="4" Margin="0,8,0,4" Maximum="100" BorderThickness="0" Background="{DynamicResource GlassBorderBrush}" Foreground="{DynamicResource AccentFillBrush}">
+                                    <!-- Hidden, not collapsed, before the book starts, so the footer sits as far down on every card. -->
+                                    <ProgressBar.Style><Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}"><Style.Triggers><DataTrigger Binding="{Binding BookPositionSec}" Value="0"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers></Style></ProgressBar.Style>
                                     <ProgressBar.Value><MultiBinding Converter="{StaticResource Percent}" Mode="OneWay"><Binding Path="BookPositionSec" /><Binding Path="TotalDurationSec" /></MultiBinding></ProgressBar.Value>
                                 </ProgressBar>
                                 <DockPanel Margin="0,2,0,0">

@@ -49,8 +49,38 @@ public class NarratorViewTests
         return Task.CompletedTask;
     });
 
-    // Only the cards near the visible part of the list exist; the rest are as tall as a card of their kind. A card with a
-    // narrator line is taller, so with some of each, the rows scrolled past must still add up to where WrapPanel puts them.
+    // Every card has one layout: the title, then the author, narrator and series or folder the book has, packed under it
+    // in room for all three, then the footer of progress and times. So every card is as tall, the first line under the
+    // title is as far down on every card, and so is the footer, started or not.
+    [Fact]
+    public void EveryCardIsAsTallWithItsLinesAndFooterAsFarDownWhateverItsBookShows() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var plain = Make(app, "Plain", null);
+        var narrated = Make(app, "Narrated", "Scott Brick");
+        var started = Make(app, "Started", null);
+        var finished = Make(app, "Finished", "Scott Brick");
+        var noAuthor = Make(app, "No author", null);
+        var foreign = Make(app, "砂の惑星", null);
+        (started.PositionSec, started.State, finished.State) = (50, BookState.Started, BookState.Finished);
+        (noAuthor.Author, noAuthor.Breadcrumb, narrated.Breadcrumb) = ("", "Frank Herbert", "Dune books");
+        Book[] books = [plain, narrated, started, finished, noAuthor, foreign];
+        app.Store.Library.Books.AddRange(books);
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) };
+        AppThread.Layout(view, 1300, 700);
+
+        var cards = books.Select(b => Card(view, b)).ToList();
+        double Top(FrameworkElement card, string text) =>
+            AppThread.Descendants(card).OfType<TextBlock>().First(t => t.Text == text && Visible(t, card)).TranslatePoint(default, card).Y;
+        Assert.Single(cards.Select(c => c.DesiredSize.Height).Distinct());
+        Assert.Single(cards.Select(c => Top(c, "1:40")).Distinct());   // the length, in the footer
+        Assert.Equal(Top(Card(view, plain), "Frank Herbert"), Top(Card(view, noAuthor), "Frank Herbert"));   // the folder takes the author's line
+        Assert.Equal(Top(Card(view, plain), "Frank Herbert") + 17, Top(Card(view, narrated), "Narrated by Scott Brick"));
+        return Task.CompletedTask;
+    });
+
+    // Only the cards near the visible part of the list exist; the rest are as tall as a card of their kind. With cards of
+    // books with and without a narrator, which are as tall, the rows scrolled past must still add up to where WrapPanel puts them.
     [Fact]
     public void CardsWithAndWithoutANarratorKeepTheirRowsWhenScrolled() => AppThread.Run(() =>
     {
@@ -68,7 +98,7 @@ public class NarratorViewTests
             .Select(c => (Index: books.IndexOf((Book)c.DataContext), At: VisualTreeHelper.GetOffset(c), c.DesiredSize.Height)).ToList();
         Assert.DoesNotContain(cards, c => c.Index < 10);   // the first rows were scrolled past and their cards removed
         var height = cards.ToLookup(c => books[c.Index].Narrator is not null, c => c.Height).ToDictionary(g => g.Key, g => g.Distinct().Single());
-        Assert.True(height[true] > height[false]);
+        Assert.Equal(height[false], height[true]);
         var columns = cards.Select(c => c.At.X).Distinct().Count();
         double RowTop(int row) => Enumerable.Range(0, row).Sum(r => books.Skip(r * columns).Take(columns).Max(b => height[b.Narrator is not null]));
         Assert.All(cards, c => Assert.Equal(RowTop(c.Index / columns), c.At.Y, 0.5));
