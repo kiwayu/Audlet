@@ -51,7 +51,7 @@
         </ContextMenu>
         <!-- A group's heading, as quiet as the sidebar's. The arrows stop on it, so a screen reader names each group as the arrows enter it. -->
         <DataTemplate DataType="{x:Type lib:GroupHeading}">
-            <v:ListEntry Focusable="True" FocusVisualStyle="{StaticResource GlassFocusInset}" CornerRadius="8" Padding="12,6" AutomationProperties.Name="{Binding Name}" AutomationProperties.HeadingLevel="Level2">
+            <v:ListEntry Focusable="True" FocusVisualStyle="{StaticResource GlassFocusInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" AutomationProperties.Name="{Binding Name}" AutomationProperties.HeadingLevel="Level2">
                 <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" />
             </v:ListEntry>
         </DataTemplate>

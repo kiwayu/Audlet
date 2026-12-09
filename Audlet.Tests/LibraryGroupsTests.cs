@@ -69,7 +69,7 @@ public class LibraryGroupsTests
         var (austenHeading, herbertHeading) = ((GroupHeading)vm.Entries[0], (GroupHeading)vm.Entries[2]);
         var columns = herbert.Select(b => At(b).Y).Count(y => y == At(herbert[0]).Y);
         Assert.InRange(columns, 2, 5);
-        Assert.Equal(0, At(austenHeading).Y);
+        Assert.Equal(vm.Entries.Min(e => At(e).Y), At(austenHeading).Y);
         Assert.Equal(Entry(view, austenHeading).ActualWidth, list.ActualWidth, 1);
         Assert.True(At(austen).Y > At(austenHeading).Y && At(herbertHeading).Y > At(austen).Y && At(herbert[0]).Y > At(herbertHeading).Y);
         Assert.Equal((0.0, 0.0), (At(austen).X, At(herbert[0]).X));
