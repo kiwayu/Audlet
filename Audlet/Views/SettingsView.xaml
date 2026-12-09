@@ -1,7 +1,9 @@
 <UserControl x:Class="Audlet.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Audlet.Converters">
     <UserControl.Resources>
+        <c:EndOfBookName x:Key="EndOfBookName" />
         <Style TargetType="TextBlock" x:Key="Label"><Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="0,6" /></Style>
         <Style TargetType="TextBlock" x:Key="Head"><Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" /><Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,0,0,8" /></Style>
         <!-- A row of a settings card is as tall whatever it holds, and every choice list as wide as the longest theme name needs. -->
@@ -57,7 +59,13 @@
                     <TextBlock x:Name="MonoLabel" Grid.Row="6" Style="{StaticResource Label}" Text="Mono" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=MonoLabel}" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding Mono}" />
                     <TextBlock x:Name="LevelLoudnessLabel" Grid.Row="7" Style="{StaticResource Label}" Text="Even out loud and quiet passages" ToolTip="Brings quiet speech up and loud speech down to one level. Pauses stay quiet, and the volume boost no longer clips." /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=LevelLoudnessLabel}" ToolTip="{Binding ToolTip, ElementName=LevelLoudnessLabel}" Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding LevelLoudness}" />
                     <TextBlock x:Name="BalanceLabel" Grid.Row="8" Style="{StaticResource Label}" Text="Balance" /><Slider AutomationProperties.Name="{Binding Text, ElementName=BalanceLabel}" Grid.Row="8" Grid.Column="1" Width="200" HorizontalAlignment="Left" Minimum="-1" Maximum="1" Value="{Binding Balance}" />
-                    <TextBlock x:Name="EndOfBookLabel" Grid.Row="9" Style="{StaticResource Label}" Text="At the end of a book" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=EndOfBookLabel}" Grid.Row="9" Grid.Column="1" ItemsSource="{Binding EndOfBookActions}" SelectedItem="{Binding EndOfBook}" />
+                    <TextBlock x:Name="EndOfBookLabel" Grid.Row="9" Style="{StaticResource Label}" Text="At the end of a book" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=EndOfBookLabel}" Grid.Row="9" Grid.Column="1" ItemsSource="{Binding EndOfBookActions}" SelectedItem="{Binding EndOfBook}">
+                        <!-- In words, on screen and to a screen reader, as the library's sort list. -->
+                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource EndOfBookName}}" /></DataTemplate></ComboBox.ItemTemplate>
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Converter={StaticResource EndOfBookName}}" /></Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
                 </Grid>
             </Border>
 
