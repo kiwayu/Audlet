@@ -147,21 +147,28 @@ public class SingleInstanceTests
 
         var security = SingleInstance.Security(me, elevated);
 
-        Assert.Equal(me, security.GetOwner(typeof(SecurityIdentifier)));
+        var only = elevated ? new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) : me;
+        Assert.Equal(only, security.GetOwner(typeof(SecurityIdentifier)));
         var rule = Assert.Single(security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>());
-        Assert.Equal(AccessControlType.Allow, rule.AccessControlType);
-        Assert.Equal(elevated ? new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) : me, rule.IdentityReference);
+        Assert.Equal((AccessControlType.Allow, only), (rule.AccessControlType, rule.IdentityReference));
     }
 
-    // The pipe an elevated copy listens on, made here by this test that is not elevated, as is any copy started from Explorer.
+    // This test is not elevated, as no copy started from Explorer is. It may not make a pipe as an elevated copy's, so it
+    // cannot take the files of a launch run as administrator; and a pipe open to the Administrators group alone refuses it
+    // even where it is the owner.
     [Fact]
-    public void ACopyThatIsNotElevatedCannotSendFilesToOneThatIs()
+    public void ACopyThatIsNotElevatedCanNeitherPoseAsNorSendFilesToOneThatIs()
     {
         var name = "Audlet-test-" + Guid.NewGuid().ToString("N");
-        using var server = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0,
-            SingleInstance.Security(WindowsIdentity.GetCurrent().User!, elevated: true));
-        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut);
+        var me = WindowsIdentity.GetCurrent().User!;
 
+        var posed = Assert.Throws<IOException>(() => NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, SingleInstance.Security(me, elevated: true)));
+        Assert.Equal(unchecked((int)0x8007051B), posed.HResult);   // this security ID may not be assigned as the owner
+
+        var adminsOnly = SingleInstance.Security(me, elevated: true);
+        adminsOnly.SetOwner(me);
+        using var server = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, adminsOnly);
+        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut);
         Assert.Throws<UnauthorizedAccessException>(() => client.Connect(1000));
     }
 

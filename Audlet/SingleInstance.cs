@@ -31,18 +31,25 @@ public sealed class SingleInstance : IDisposable
     private static string PipeName(string name) => name[@"Local\".Length..] + "-" + Process.GetCurrentProcess().SessionId;
 
     // This user, elevated or not. .NET's CurrentUserOnly goes by the token's default owner instead, which in a copy run as
-    // administrator is the Administrators group, so such a copy could neither hand files over nor take them.
+    // administrator is the Administrators group, so such a copy could not hand files to one that is not.
     private static readonly SecurityIdentifier Me = WindowsIdentity.GetCurrent().User!;
+    private static readonly SecurityIdentifier Admins = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+    private static readonly bool Elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
-    // The pipe is owned by this user, which the copy sending files checks, and open to this user alone. A copy that is
-    // elevated opens it to elevated copies only, so a copy that is not, or a program it starts, cannot send it files.
+    // The pipe is owned by, and open to, this user alone. An elevated copy's is the Administrators group's, which a copy
+    // that is not elevated holds only to be refused by: it can neither send files to that pipe, nor, as its owner, change
+    // who may, nor make a pipe of that owner to take an elevated launch's files.
     public static PipeSecurity Security(SecurityIdentifier user, bool elevated)
     {
+        var only = elevated ? Admins : user;
         var security = new PipeSecurity();
-        security.SetOwner(user);
-        security.AddAccessRule(new PipeAccessRule(elevated ? new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) : user, PipeAccessRights.FullControl, AccessControlType.Allow));
+        security.SetOwner(only);
+        security.AddAccessRule(new PipeAccessRule(only, PipeAccessRights.FullControl, AccessControlType.Allow));
         return security;
     }
+
+    // A pipe a copy of this user's listens on: one that is not elevated, or, for a launch that is, one that is.
+    private static bool Ours(IdentityReference? owner) => owner == Me || Elevated && owner == Admins;
 
     // The claim on the data folder, or null once the running copy has taken the paths. A copy that is quitting, as when
     // Restore starts the app again, takes nothing and lets go within the wait, and this one then carries on in its place.
@@ -80,7 +87,7 @@ public sealed class SingleInstance : IDisposable
         {
             using var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
             client.Connect(100);
-            if (client.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) != Me) return false;   // another user's pipe of this name is sent nothing
+            if (!Ours(client.GetAccessControl().GetOwner(typeof(SecurityIdentifier)))) return false;   // another user's pipe of this name is sent nothing
             return Send(client, Encoding.UTF8.GetBytes(string.Join('\n', paths))).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) { return true; }
@@ -108,7 +115,7 @@ public sealed class SingleInstance : IDisposable
             {
                 // Throws while another program holds the name.
                 await using var server = NamedPipeServerStreamAcl.Create(_pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0,
-                    Security(Me, new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)));
+                    Security(Me, Elevated));
                 try { await server.WaitForConnectionAsync(_stop.Token); }
                 catch (OperationCanceledException) { return; }
                 try
