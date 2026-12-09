@@ -64,6 +64,13 @@ public sealed class NullToVisibility : IValueConverter
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
+// Whether two values are equal, as a preset and the value in use.
+public sealed class EqualValues : IMultiValueConverter
+{
+    public object Convert(object[] v, Type t, object p, CultureInfo c) => v.Length == 2 && Equals(v[0], v[1]);
+    public object[] ConvertBack(object v, Type[] t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
 public sealed class InverseBool : IValueConverter
 {
     public object Convert(object v, Type t, object p, CultureInfo c) => v is not true;

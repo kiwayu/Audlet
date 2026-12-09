@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Xml;
 using System.Xml.Linq;
 using Audlet.Models;
@@ -175,6 +177,37 @@ public class ScreenReaderNameTests
         Assert.Equal(Section.Library, app.Main.Section);
         AppThread.Layout(view, 1100, 700);
         Assert.Equal((Section.NowPlaying, book), (app.Main.Section, app.Main.Controller.CurrentBook));
+        return Task.CompletedTask;
+    });
+
+    // The speed presets are one choice: the speed that plays reads above the slider and its preset shows selected, to the
+    // eye and to a screen reader. Enter on a preset picks it, as a click does.
+    [Fact]
+    public void TheSpeedThatPlaysReadsAboveTheSliderAndItsPresetIsSelected() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var view = new NowPlayingView { DataContext = new NowPlayingViewModel(app.Main) };
+        AppThread.Layout(view, 1100, 720);
+        var popup = (FrameworkElement)((Popup)view.FindName("SpeedPopup")).Child;
+        AppThread.Layout(popup, 300, 400);
+        RadioButton Preset(string name) => AppThread.Descendants(popup).OfType<RadioButton>().Single(r => AutomationProperties.GetName(r) == name);
+        string[] Selected() => AppThread.Descendants(popup).OfType<RadioButton>()
+            .Where(r => ((ISelectionItemProvider)UIElementAutomationPeer.CreatePeerForElement(r).GetPattern(PatternInterface.SelectionItem)).IsSelected)
+            .Select(AutomationProperties.GetName).ToArray();
+        bool Reads(string text) => AppThread.Descendants(popup).OfType<TextBlock>().Any(t => t.Text == text);
+
+        Assert.Equal(["1.00x"], Selected());
+        Assert.True(Reads("Speed 1.00x"));
+        Assert.True(Reads("0.75x") && Reads("3.00x"));   // the presets show as they are named
+        app.Main.Controller.SetSpeed(1.5);
+        Assert.Equal(["1.50x"], Selected());
+        app.Main.Controller.SetSpeed(1.1);   // from the slider: no preset
+        Assert.Empty(Selected());
+        Assert.True(Reads("Speed 1.10x"));
+
+        ShortcutKeysTests.Press(Preset("2.00x"), Key.Enter);
+        Assert.Equal(2.0, app.Main.Controller.Speed);
+        Assert.Equal(["2.00x"], Selected());
         return Task.CompletedTask;
     });
 
