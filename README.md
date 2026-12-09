@@ -6,6 +6,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 
 - Library from any number of root folders; a folder of audio files is a book, a lone M4B is a book
 - Drop folders or audio files onto the window to add them, or pick the folder with Browse in Settings
+- Open with Audlet from Explorer: a file of a book in the library opens that book where you left it, any other audio file joins the library and plays, and an Audlet already running takes it. The installer lists Audlet for the supported types without making it the default
 - New / Started / Finished states, sort, search, and a queue for what to play next
 - Rename books, create folders for genres or authors, and move books between them from the library
 - Find a cover and blurb online from Audible, Apple Books, Open Library, or Google Books and pick the one you want
