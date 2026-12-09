@@ -63,7 +63,7 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource GlassTextBrush}" />
     </Style>
 
-    <Style x:Key="GlassButton" TargetType="Button">
+    <Style x:Key="GlassButton" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource GlassButtonBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource GlassRimBrush}" />
@@ -73,7 +73,7 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Button">
+                <ControlTemplate TargetType="ButtonBase">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
