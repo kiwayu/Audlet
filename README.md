@@ -18,7 +18,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 - Bookmarks with notes, playback history to undo an accidental jump, listening statistics, a character list per book
 - Windows media overlay and media keys, plus global hotkeys that work while another app has focus
 - Closing the window keeps playing from the tray, with play, rewind, and forward in the tray menu
-- Start with Windows, ticked in Settings: at sign-in Audlet waits in the tray, or minimised when closing quits, and plays nothing until asked. The box shows what Windows will do, so an entry turned off in Task Manager or in Settings > Apps > Startup shows as off, and ticking it turns it back on
+- Start with Windows, ticked in Settings: at sign-in Audlet waits in the tray, or minimised when closing quits, and plays nothing until asked. The box shows what Windows will do, so an entry turned off in Task Manager or in Settings > Apps > Startup shows as off, and ticking it turns it back on. Uninstalling removes the entry
 - Hover the taskbar button for rewind, play or pause, and forward, with book progress shown on the button
 - Sleep timer fades out, and the next play asks whether to rewind to where you dozed off
 - Pauses by itself when the audio device disappears, such as headphones being unplugged

@@ -78,6 +78,10 @@ Root: HKCU; Subkey: "{#Capabilities}"; ValueType: string; ValueName: "Applicatio
 Root: HKCU; Subkey: "{#Capabilities}"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Audiobook player that keeps your place in every book"
 #for {i = 0; i < DimOf(AudioTypes); i++} RegisterType
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "{#AppName}"; ValueData: "{#Capabilities}"; Flags: uninsdeletevalue
+; Start with Windows is Audlet's own to turn on, under the app's name. Uninstalling takes its entry away, and the state
+; Task Manager keeps for it, without adding either at install.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
