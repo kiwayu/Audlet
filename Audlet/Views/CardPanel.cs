@@ -12,7 +12,7 @@ namespace Audlet.Views;
 public sealed class CardPanel : VirtualizingPanel
 {
     private readonly CardRows _rows = new();
-    private readonly double[] _kind = new double[2];   // a new card's height: [0] a book not started, [1] a started one
+    private readonly double[] _kind = new double[2];   // a new card's height by its kind, see Kind
     private ScrollViewer? _scroller;
     private double _slot;
 
@@ -42,10 +42,9 @@ public sealed class CardPanel : VirtualizingPanel
         if (_scroller is null && FindScroller() is { } scroller) { _scroller = scroller; scroller.ScrollChanged += OnScroll; }
         if (count == 0) { Clear(0, 0); _rows.Reset([], 1); return default; }
         var constraint = new Size(available.Width, double.PositiveInfinity);
-        // A started book's card also shows its progress bar (see the card template), which makes it the tall kind.
-        var started = new bool[count];
-        for (var i = 0; i < count; i++) started[i] = items![i] is Book { BookPositionSec: > 0 };
-        var heights = Heights(started, constraint);
+        var kinds = new int[count];
+        for (var i = 0; i < count; i++) kinds[i] = Kind(items![i]);
+        var heights = Heights(kinds, constraint);
         if (_slot == 0) _slot = children[0].DesiredSize.Width;
         var columns = Math.Min(count, CardRows.ColumnsFor(available.Width, _slot));
         _rows.Reset(heights, columns);
@@ -62,24 +61,27 @@ public sealed class CardPanel : VirtualizingPanel
             upcoming(Enumerable.Range(from, Math.Min(count, end + columns) - from).Select(i => items![i]).ToList());
         }
         Create(start, end, constraint);
-        Clear(start, end, started);
-        _rows.Reset(Heights(started, constraint), columns);   // with the cards just made, and without those just removed
+        Clear(start, end, kinds);
+        _rows.Reset(Heights(kinds, constraint), columns);   // with the cards just made, and without those just removed
         return new Size(columns * _slot, _rows.Total);
     }
+
+    // Cards of one kind are equally tall. Bit 0: a started book's card also shows its progress bar (see the card template).
+    private static int Kind(object item) => item is Book { BookPositionSec: > 0 } ? 1 : 0;
 
     // Each item's card height. A card that exists is as tall as it measured: it shows its book as the book was when the
     // card was made, which may since have changed. Any other card will be made from its book as it is now, so it is as
     // tall as a new card of its kind, measured once on a card made for that.
-    private double[] Heights(bool[] started, Size constraint)
+    private double[] Heights(int[] kinds, Size constraint)
     {
-        var heights = new double[started.Length];
+        var heights = new double[kinds.Length];
         var generator = ItemContainerGenerator;
         for (var c = 0; c < InternalChildren.Count; c++)
             if (generator.IndexFromGeneratorPosition(new GeneratorPosition(c, 0)) is >= 0 and var item) heights[item] = InternalChildren[c].DesiredSize.Height;
-        for (var i = 0; i < started.Length; i++)
+        for (var i = 0; i < kinds.Length; i++)
         {
             if (heights[i] > 0) continue;
-            var kind = started[i] ? 1 : 0;
+            var kind = kinds[i];
             if (_kind[kind] == 0) { Create(i, i + 1, constraint); _kind[kind] = Container(i).DesiredSize.Height; }
             heights[i] = _kind[kind];
         }
@@ -134,11 +136,11 @@ public sealed class CardPanel : VirtualizingPanel
         }
     }
 
-    // Removes the containers of items outside [start, end), except a card of the other kind than its book now is: the
+    // Removes the containers of items outside [start, end), except a card of the other started kind than its book now is: the
     // book started or finished after the card was made, a new card would differ, and WrapPanel keeps the card until the
     // list refreshes. The card with keyboard focus stays too, as VirtualizingStackPanel keeps the focused item: removing
     // it would take focus away.
-    private void Clear(int start, int end, bool[]? started = null)
+    private void Clear(int start, int end, int[]? kinds = null)
     {
         var generator = ItemContainerGenerator;
         for (var i = InternalChildren.Count - 1; i >= 0; i--)
@@ -146,7 +148,7 @@ public sealed class CardPanel : VirtualizingPanel
             var position = new GeneratorPosition(i, 0);
             var item = generator.IndexFromGeneratorPosition(position);
             if (item >= start && item < end || InternalChildren[i].IsKeyboardFocusWithin) continue;
-            if (item >= 0 && started is not null && _kind[0] != _kind[1] && InternalChildren[i].DesiredSize.Height == _kind[started[item] ? 0 : 1]) continue;
+            if (item >= 0 && kinds is not null && _kind[kinds[item]] != _kind[kinds[item] ^ 1] && InternalChildren[i].DesiredSize.Height == _kind[kinds[item] ^ 1]) continue;
             generator.Remove(position, 1);
             RemoveInternalChildRange(i, 1);
         }
