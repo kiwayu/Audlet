@@ -3,6 +3,7 @@ namespace Audlet.Models;
 public enum EndOfBookAction { Stop, NextBook, NextBookPlay }
 public enum PositionMode { File, Book }
 public enum SortMode { Title, Author, Series, RecentlyPlayed, Length, DateAdded }
+public enum GroupMode { None, Author, Series, Narrator }
 
 public sealed class SleepSchedule
 {
