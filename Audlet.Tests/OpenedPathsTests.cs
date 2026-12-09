@@ -100,7 +100,7 @@ public class OpenedPathsTests : IDisposable
     public void EachPathPlaysABookNeedsAScanIsAddedOrIsRefused(string path, OpenStep step)
     {
         var (books, roots) = Library();
-        Assert.Equal(step, OpenedPaths.Decide(At(path), books, roots));
+        Assert.Equal(step, OpenedPaths.Decide(OpenedPaths.Look(At(path)), books, roots));
     }
 
     [Fact]
@@ -112,6 +112,6 @@ public class OpenedPathsTests : IDisposable
         AppSession.WriteTone(path, 1, 440);
 
         Assert.Equal([path], OpenedPaths.Parse([path], _dir).Paths);
-        Assert.Equal(OpenStep.Add, OpenedPaths.Decide(path, books, roots));
+        Assert.Equal(OpenStep.Add, OpenedPaths.Decide(OpenedPaths.Look(path), books, roots));
     }
 }

@@ -4,6 +4,9 @@ namespace Audlet.Library;
 
 public enum OpenStep { Play, Scan, Add, Refuse }
 
+// An opened path as the disk has it: an audio file, a folder, or neither when it is not there or is another kind of file.
+public sealed record Found(string Path, bool Audio, bool Folder);
+
 // What a launch asks of Audlet. Startup: Windows started it at sign-in, which opens nothing. PlayPause: the jump list's
 // Play or pause. Paths: files and folders to open.
 public sealed record Launch(bool Startup, bool PlayPause, List<string> Paths)
@@ -41,17 +44,23 @@ public static class OpenedPaths
         return startup ? new Launch(true, false, []) : new Launch(false, playPause, paths);
     }
 
+    // What the disk says of an opened path: an audio file, a folder or neither.
+    public static Found Look(string path)
+    {
+        var audio = AudioExtensions.IsAudio(path) && File.Exists(path);
+        return new(path, audio, !audio && Directory.Exists(path));
+    }
+
     // A book the library has plays at its saved place. A file or folder in a library folder, or of a book whose files had
     // gone missing, waits for a scan to find it. Any other audio file is added as a dropped one is. Anything else (a
     // folder outside the library, another kind of file, a path that is not there) is refused.
-    public static OpenStep Decide(string path, IReadOnlyList<Book> books, IReadOnlyList<string> roots)
+    public static OpenStep Decide(Found found, IReadOnlyList<Book> books, IReadOnlyList<string> roots)
     {
-        var audio = AudioExtensions.IsAudio(path) && File.Exists(path);
-        if (!audio && !Directory.Exists(path)) return OpenStep.Refuse;
-        var book = BookOf(path, books);
+        if (!found.Audio && !found.Folder) return OpenStep.Refuse;
+        var book = BookOf(found.Path, books);
         if (book is { Missing: false }) return OpenStep.Play;
-        if (book is not null || roots.Any(r => LibraryMerger.IsUnder(path, r))) return OpenStep.Scan;
-        return audio ? OpenStep.Add : OpenStep.Refuse;
+        if (book is not null || roots.Any(r => LibraryMerger.IsUnder(found.Path, r))) return OpenStep.Scan;
+        return found.Audio ? OpenStep.Add : OpenStep.Refuse;
     }
 
     // The book that is this folder or file, or holds this file.

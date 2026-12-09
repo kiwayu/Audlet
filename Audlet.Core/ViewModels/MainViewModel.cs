@@ -169,7 +169,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task OpenAsync(IReadOnlyList<string> paths)
     {
         if (paths.Count == 0) return;
-        var steps = paths.Select(p => OpenedPaths.Decide(p, Store.Library.Books, Store.Settings.RootFolders)).ToList();
+        var steps = paths.Select(p => OpenedPaths.Decide(OpenedPaths.Look(p), Store.Library.Books, Store.Settings.RootFolders)).ToList();
         var add = paths.Where((_, i) => steps[i] == OpenStep.Add).ToList();
         if (add.Count > 0) await AddDroppedAsync(add);
         else if (steps.Contains(OpenStep.Scan)) await RescanAsync();
