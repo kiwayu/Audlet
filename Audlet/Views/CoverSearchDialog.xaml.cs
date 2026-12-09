@@ -52,4 +52,6 @@ public partial class CoverSearchDialog : Window
         Chosen = Results.SelectedItem as CoverCandidate;
         DialogResult = Chosen is not null;
     }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
