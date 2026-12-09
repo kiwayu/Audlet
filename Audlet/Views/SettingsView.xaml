@@ -46,7 +46,7 @@
 
             <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,16">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Playback" Grid.ColumnSpan="2" />
                     <TextBlock x:Name="SmallRewindLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Small rewind (seconds)" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=SmallRewindLabel}" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding RewindChoices}" SelectedItem="{Binding SmallRewind}" />
@@ -62,7 +62,7 @@
 
             <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,16">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Sleep timer" Grid.ColumnSpan="2" />
                     <TextBlock x:Name="SleepDefaultLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Default length (minutes)" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=SleepDefaultLabel}" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SleepChoices}" SelectedItem="{Binding SleepDefault}" />
@@ -75,7 +75,7 @@
 
             <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,16">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Desktop" Grid.ColumnSpan="2" />
                     <TextBlock x:Name="CoverLookupLabel" Grid.Row="5" Style="{StaticResource Label}" Text="Look up covers and blurbs online (sends the title and author)" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CoverLookupLabel}" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CoverLookup}" />
@@ -113,7 +113,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <TextBlock Style="{StaticResource Label}" Text="{Binding Label}" />
                                     <Button Grid.Column="1" Style="{StaticResource GlassButton}" Tag="key" MinWidth="180" HorizontalAlignment="Left" Content="{Binding Display}"
                                             AutomationProperties.AutomationId="{Binding Action}" Click="KeyButton_Click" PreviewKeyDown="KeyButton_PreviewKeyDown" LostKeyboardFocus="KeyButton_LostFocus" />
@@ -127,7 +127,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <TextBlock Style="{StaticResource Label}" Text="{Binding Label}" />
                                     <Button Grid.Column="1" Style="{StaticResource GlassButton}" Tag="key" MinWidth="180" HorizontalAlignment="Left" Content="{Binding Display}"
                                             Click="KeyButton_Click" PreviewKeyDown="KeyButton_PreviewKeyDown" LostKeyboardFocus="KeyButton_LostFocus" />
@@ -141,7 +141,7 @@
 
             <Border Style="{StaticResource GlassPanel}">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition /><RowDefinition Style="{StaticResource Row}" /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Appearance" Grid.ColumnSpan="2" />
                     <TextBlock x:Name="ThemeLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Theme" /><ComboBox AutomationProperties.Name="{Binding Text, ElementName=ThemeLabel}" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
