@@ -53,6 +53,15 @@ public class ModelsJsonTests
         Assert.Empty(s.RootFolders);
     }
 
+    // Loudness levelling came later: a settings file written before it reads as it was, with levelling off.
+    [Fact]
+    public void SettingsWrittenBeforeLoudnessLevellingReadAsTheyWereWithItOff()
+    {
+        var old = JsonSerializer.Deserialize<Settings>("""{ "skipSilence": true, "boostDb": 6, "mono": true, "balance": -0.5 }""", Json.Options)!;
+        Assert.Equal((true, 6.0, true, -0.5, false), (old.SkipSilence, old.BoostDb, old.Mono, old.Balance, old.LevelLoudness));
+        Assert.False(new Settings().LevelLoudness);
+    }
+
     // Book JSON has no version: a field a version does not know is skipped, and an empty one is not written. A book
     // without a narrator is written as it was before there was one, and older files read as books without one.
     [Fact]

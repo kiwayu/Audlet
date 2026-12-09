@@ -13,6 +13,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 - Big and small rewind and forward, chapters, position in file or in book
 - How long the rest of the book takes at the current speed, and the time it finishes
 - Speed with pitch preserved, pitch shift, five-band equalizer, volume boost, skip silence
+- Even out loud and quiet passages, ticked in Settings: quiet speech comes up and loud speech comes down to one level as you listen, pauses stay quiet, and the volume boost no longer clips. The level learnt carries from file to file of a book
 - Auto-rewind after a pause, skip the start and end of every file, lock buttons
 - Sleep timer with fadeout and a daily schedule
 - Bookmarks with notes, playback history to undo an accidental jump, listening statistics, a character list per book

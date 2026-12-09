@@ -75,6 +75,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool PauseOnDeviceLoss { get => S.PauseOnDeviceLoss; set { S.PauseOnDeviceLoss = value; Apply(); } }
     public bool SkipSilence { get => S.SkipSilence; set { S.SkipSilence = value; Apply(); } }
     public bool Mono { get => S.Mono; set { S.Mono = value; Apply(); } }
+    public bool LevelLoudness { get => S.LevelLoudness; set { S.LevelLoudness = value; Apply(); } }
     public double Balance { get => S.Balance; set { S.Balance = value; Apply(); } }
     public EndOfBookAction EndOfBook { get => S.EndOfBookAction; set { S.EndOfBookAction = value; Apply(); } }
     public int SleepDefault { get => S.SleepDefaultMin; set { S.SleepDefaultMin = value; Apply(); } }

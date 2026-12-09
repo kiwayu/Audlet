@@ -50,4 +50,16 @@ public class LoudnessLevellingTests : IDisposable
         _controller.LoadBook(emma, play: true);
         Assert.Equal(2, _player.LevellingResets);
     }
+
+    [Fact]
+    public void TheSwitchInSettingsReachesThePlayer()
+    {
+        _store.Settings.LevelLoudness = true;
+        _controller.LoadBook(Book("Dune"), play: true);
+        Assert.True(_player.LevelLoudness);
+
+        _store.Settings.LevelLoudness = false;
+        _controller.ApplySoundSettings();   // what Settings calls on every change
+        Assert.False(_player.LevelLoudness);
+    }
 }

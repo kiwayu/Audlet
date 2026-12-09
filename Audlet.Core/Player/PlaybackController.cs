@@ -71,6 +71,7 @@ public sealed partial class PlaybackController : ObservableObject
         _store.Settings.LastBookId = book.Id;
         Speed = book.Speed ?? _store.Settings.DefaultSpeed;
         _player.Mono = _store.Settings.Mono;
+        _player.LevelLoudness = _store.Settings.LevelLoudness;
         _player.Balance = _store.Settings.Balance;
         _player.BoostDb = _store.Settings.BoostDb;
         _player.PitchSemitones = book.PitchSemitones;
@@ -214,7 +215,7 @@ public sealed partial class PlaybackController : ObservableObject
 
     public void ApplySoundSettings()
     {
-        _player.Balance = _store.Settings.Balance; _player.BoostDb = _store.Settings.BoostDb;
+        _player.Balance = _store.Settings.Balance; _player.BoostDb = _store.Settings.BoostDb; _player.LevelLoudness = _store.Settings.LevelLoudness;
         if (_store.Settings.SkipSilence && IsPlaying) _level.Start(); else { _level.Stop(); }
         if (_player.Mono != _store.Settings.Mono && CurrentBook is not null && _player.IsOpen)
         {

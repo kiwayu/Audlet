@@ -29,6 +29,7 @@ public sealed class Settings
     public double[] DefaultEqBands { get; set; } = [0, 0, 0, 0, 0];
     public double BoostDb { get; set; }
     public bool Mono { get; set; }
+    public bool LevelLoudness { get; set; }   // evens out quiet and loud passages of speech
     public double Balance { get; set; }
     public bool CloseToTray { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
