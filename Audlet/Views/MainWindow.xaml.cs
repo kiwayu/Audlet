@@ -76,17 +76,26 @@ public partial class MainWindow : Window
         if (e.IsRepeat && e.Key == _opener) { e.Handled = true; return; }
         // Text boxes keep their keys but Escape, which none of them uses, and a shortcut button in Settings keeps every key while it waits for a key press.
         if (Keyboard.FocusedElement is Button { Tag: "key" } || Keyboard.FocusedElement is TextBox && e.Key != Key.Escape) return;
-        var c = Vm.Controller; var s = Vm.Store.Settings;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        switch (key)
-        {
-            case Key.Escape: if (Escape(Vm, Keyboard.FocusedElement is TextBox, () => Content.Content is NowPlayingView v && v.ClosePopups())) e.Handled = true; return;
-            case Key.MediaPlayPause: c.TogglePlay(); e.Handled = true; return;
-            case Key.MediaNextTrack: c.NextChapter(); e.Handled = true; return;
-            case Key.MediaPreviousTrack: c.PrevChapter(); e.Handled = true; return;
-        }
-        if (KeyGestures.IsModifier(key)) return;
-        switch (ShortcutFor(s, key, Keyboard.Modifiers, Keyboard.FocusedElement, _focusByKeyboard))
+        if (key == Key.Escape) { if (Escape(Vm, Keyboard.FocusedElement is TextBox, () => Content.Content is NowPlayingView v && v.ClosePopups())) e.Handled = true; return; }
+        if (Perform(Vm, ActionFor(Vm.Store.Settings, key, Keyboard.Modifiers, Keyboard.FocusedElement, _focusByKeyboard))) e.Handled = true;
+    }
+
+    // The action a key runs: a media key's own, or the shortcut it is bound to. Static so every window maps keys alike.
+    public static string? ActionFor(Settings s, Key key, ModifierKeys mods, object? focused, bool focusByKeyboard) => key switch
+    {
+        Key.MediaPlayPause => "PlayPause",
+        Key.MediaNextTrack => "NextChapter",
+        Key.MediaPreviousTrack => "PrevChapter",
+        _ when KeyGestures.IsModifier(key) => null,
+        _ => ShortcutFor(s, key, mods, focused, focusByKeyboard),
+    };
+
+    // Runs an action of Keybindings; false for none. Static so every window runs the same actions.
+    public static bool Perform(MainViewModel vm, string? action)
+    {
+        var c = vm.Controller; var s = vm.Store.Settings;
+        switch (action)
         {
             case "PlayPause": c.TogglePlay(); break;
             case "Rewind": c.Jump(-s.SmallRewindSec); break;
@@ -99,9 +108,9 @@ public partial class MainWindow : Window
             case "SpeedDown": c.AdjustSpeed(-0.05); break;
             case "Bookmark": c.AddBookmark(""); break;
             case "Lock": c.Locked = !c.Locked; break;
-            default: return;
+            default: return false;
         }
-        e.Handled = true;
+        return true;
     }
 
     // Null when the focused control acts on the key itself; static so a test needs no window.
