@@ -126,4 +126,31 @@ public class NarratorViewTests
         Assert.DoesNotContain(Shown(view), l => l.Contains("Narrated"));
         return Task.CompletedTask;
     });
+
+    // A rescan that reads an author and a narrator from tags written since shows them on Now Playing at once, for the
+    // book that is open there.
+    [Fact]
+    public void NowPlayingShowsWhatARescanReadsForTheOpenBook() => AppThread.Run(async () =>
+    {
+        using var app = new TestApp();
+        var root = app.Folder("library");
+        var file = Path.Combine(root, "Dune", "01.mp3");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var frame = new byte[417];   // a second of silent MPEG-1 Layer III frames, as in MetadataReaderTests
+        (frame[0], frame[1], frame[2], frame[3]) = (0xFF, 0xFB, 0x90, 0xC0);
+        File.WriteAllBytes(file, Enumerable.Repeat(frame, 40).SelectMany(f => f).ToArray());
+        app.Store.Settings.RootFolders.Add(root);
+        await app.Main.RescanAsync();
+        Assert.True(new ATL.Track(file) { Artist = "Frank Herbert", Composer = "Scott Brick" }.Save());   // tagged before the player opens it
+        app.Main.Controller.LoadBook(app.Store.Library.Books.Single(), play: false);
+        var view = new NowPlayingView { DataContext = new NowPlayingViewModel(app.Main) };
+        AppThread.Layout(view, 1100, 720);
+        Assert.DoesNotContain("Frank Herbert", Shown(view));
+
+        await app.Main.RescanAsync();
+        AppThread.Layout(view, 1100, 720);
+
+        var lines = Shown(view);
+        Assert.Equal(lines.IndexOf("Frank Herbert") + 1, lines.IndexOf("Narrated by Scott Brick"));
+    });
 }

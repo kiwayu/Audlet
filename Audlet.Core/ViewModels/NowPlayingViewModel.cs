@@ -79,11 +79,16 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         _eq0 = eq[0]; _eq1 = eq[1]; _eq2 = eq[2]; _eq3 = eq[3]; _eq4 = eq[4];
         _pitch = b?.PitchSemitones ?? 0; _boost = Settings.BoostDb; _skipStart = b?.SkipStartSec ?? 0; _skipEnd = b?.SkipEndSec ?? 0;
         Controller.PropertyChanged += OnControllerChanged;
+        main.LibraryChanged += OnLibraryChanged;
         RebuildChapters(); RebuildLists(); RebuildTicks();
     }
 
-    // MainWindow disposes the view model of the section it leaves; until then the player holds on to it.
-    public void Dispose() => Controller.PropertyChanged -= OnControllerChanged;
+    // MainWindow disposes the view model of the section it leaves; until then the player and the library hold on to it.
+    public void Dispose() { Controller.PropertyChanged -= OnControllerChanged; Main.LibraryChanged -= OnLibraryChanged; }
+
+    // A rescan fills in the open book's author, narrator and the rest, and a book raises no change of its own: what the
+    // view shows of it is read again.
+    private void OnLibraryChanged() => OnPropertyChanged(nameof(Controller));
 
     private void OnControllerChanged(object? o, PropertyChangedEventArgs e)
     {
