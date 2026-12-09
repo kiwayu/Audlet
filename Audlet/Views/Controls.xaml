@@ -6,6 +6,11 @@
     <!-- Splitters stay invisible: .NET 10 gives them a style that is 8 px wide at least and draws a grip. -->
     <Style TargetType="GridSplitter" />
 
+    <!-- Check box: .NET 10 shows the arrow over it, where .NET 9 showed the hand. -->
+    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
     <!-- Text box: .NET 10 made it taller and redrew its border. -->
     <ControlTemplate x:Key="TextBoxTemplate" TargetType="TextBox">
         <Grid>

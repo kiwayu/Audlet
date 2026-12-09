@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -66,6 +67,15 @@ public class GlassStyleTests
 
         Assert.Equal("Segoe MDL2 Assets", close.FontFamily.Source);
         Assert.Equal(SystemFonts.MessageFontFamily.Source, tip.FontFamily.Source);
+        return Task.CompletedTask;
+    });
+
+    // The Fluent theme of .NET 9 showed the hand over a check box, and .NET 10 shows the arrow.
+    [Fact]
+    public void ThePointerOverACheckBoxIsTheHand() => RescanTests.OnUiThread(() =>
+    {
+        var box = new CheckBox { Resources = (ResourceDictionary)Application.LoadComponent(new Uri("/Audlet;component/Views/Controls.xaml", UriKind.Relative)) };
+        Assert.Equal(Cursors.Hand, box.Cursor);
         return Task.CompletedTask;
     });
 
