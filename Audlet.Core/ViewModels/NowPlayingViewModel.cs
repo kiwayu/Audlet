@@ -61,7 +61,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     public bool IsBookMode => Settings.PositionMode == PositionMode.Book;
     public double ShownPosition => IsBookMode ? Controller.BookPositionSec : Controller.PositionSec;
     public double ShownTotal => IsBookMode ? Controller.BookTotalSec : Controller.FileDurationSec;
-    public string FinishText => TimeText.Finish(Controller.BookTotalSec - Controller.BookPositionSec, Controller.Speed, DateTime.Now);
+    public string FinishText => TimeText.Finish(Controller.BookTotalSec - Controller.BookPositionSec, Controller.Speed, DateTime.UtcNow, TimeZoneInfo.Local);
     public string ChapterLabel => Controller.CurrentChapter is { } c && Controller.CurrentBook is { } b
         ? "Chapter " + (b.Chapters.IndexOf(c) + 1) + " of " + b.Chapters.Count : "";
     public string SleepLabel => Controller.SleepActive
