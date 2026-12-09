@@ -243,7 +243,8 @@ public class AppStoreTests : IDisposable
         store.Settings.BigRewindSec = 120;
         store.SaveSoon();
         Assert.False(File.Exists(Path.Combine(_dir, "settings.json")));
-        await Task.Delay(400);
+        // A busy thread pool can hold the write back well past the 50 ms, so wait for the file rather than a fixed time.
+        for (var i = 0; i < 100 && !File.Exists(Path.Combine(_dir, "settings.json")); i++) await Task.Delay(50);
         Assert.True(File.Exists(Path.Combine(_dir, "settings.json")));
         store.SaveNow();   // waits for a write still under way, so the folder can be deleted
     }
