@@ -8,7 +8,9 @@ using Audlet.ViewModels;
 namespace Audlet.Views;
 
 // The book's cover, title and progress with rewind, play and forward, in a small window over every other, shown in place
-// of the main window. A tool window: no taskbar button or Alt+Tab entry of its own, as the minimised main window keeps those.
+// of the main window. It has no taskbar button, as the minimised main window keeps that with its thumbnail buttons and
+// jump list. It is the app's Alt+Tab entry, so the keyboard can come back to it: the main window waits cloaked meanwhile,
+// which takes it out of Alt+Tab, where the app would otherwise be listed twice, and leaves its taskbar button.
 public partial class MiniPlayerWindow : Window
 {
     private MainViewModel Vm => (MainViewModel)DataContext;
@@ -17,7 +19,8 @@ public partial class MiniPlayerWindow : Window
     public MiniPlayerWindow()
     {
         InitializeComponent();
-        SourceInitialized += (o, a) => Place();
+        SourceInitialized += (o, a) => { Place(); CloakMainWindow(true); };
+        Closed += (o, a) => CloakMainWindow(false);   // before the main window comes back, which happens once this has closed
         Loaded += (o, a) => PlayButton.Focus();
         Closing += (o, a) => { GetWindowRect(Handle, out var r); (Vm.Store.Settings.MiniPlayerLeft, Vm.Store.Settings.MiniPlayerTop) = (r.Left, r.Top); };
         PreviewMouseDown += (o, a) => Vm.Controller.ResetSleep();
@@ -45,6 +48,12 @@ public partial class MiniPlayerWindow : Window
         for (var i = 0; i < 2; i++) SetWindowPos(Handle, IntPtr.Zero, at.X, at.Y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
     }
 
+    private static void CloakMainWindow(bool on)
+    {
+        var cloak = on ? 1 : 0;
+        if (Application.Current?.MainWindow is { } main) DwmSetWindowAttribute(new WindowInteropHelper(main).Handle, DwmwaCloak, ref cloak, sizeof(int));
+    }
+
     private static double ScaleOf(System.Drawing.Rectangle bounds) =>
         GetDpiForMonitor(MonitorFromPoint(new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2), 2), 0, out var dpi, out _) == 0 ? dpi / 96.0 : 1;
 
@@ -64,6 +73,8 @@ public partial class MiniPlayerWindow : Window
     }
 
     private const uint SwpNoSize = 0x1, SwpNoZOrder = 0x4, SwpNoActivate = 0x10;
+    private const int DwmwaCloak = 13;
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
     [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);

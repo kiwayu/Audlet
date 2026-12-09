@@ -151,4 +151,16 @@ public class MiniPlayerTests
         Assert.True(Shown(Find<Button>(root, "MiniPlay")));
         return Task.CompletedTask;
     });
+
+    // Alt+Tab lists a window that is not a tool window, so the keyboard can come back to the mini player once it has left;
+    // the taskbar button stays the main window's. MiniPlayerE2E checks the two windows as the shell sees them.
+    [Fact]
+    public void TheMiniPlayerIsAWindowAltTabListsWithoutATaskbarButton() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var mini = Open(app).Window;
+        Assert.NotEqual(WindowStyle.ToolWindow, mini.WindowStyle);
+        Assert.False(mini.ShowInTaskbar);
+        return Task.CompletedTask;
+    });
 }
