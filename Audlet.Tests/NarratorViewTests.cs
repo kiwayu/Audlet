@@ -70,8 +70,8 @@ public class NarratorViewTests
         AppThread.Layout(view, 1300, 700);
 
         var cards = books.Select(b => Card(view, b)).ToList();
-        double Top(FrameworkElement card, string text) =>
-            AppThread.Descendants(card).OfType<TextBlock>().First(t => t.Text == text && Visible(t, card)).TranslatePoint(default, card).Y;
+        double Top(FrameworkElement card, string text) =>   // to a hundredth of a pixel, as layout sums leave rounding noise
+            Math.Round(AppThread.Descendants(card).OfType<TextBlock>().First(t => t.Text == text && Visible(t, card)).TranslatePoint(default, card).Y, 2);
         Assert.Single(cards.Select(c => c.DesiredSize.Height).Distinct());
         Assert.Single(cards.Select(c => Top(c, "1:40")).Distinct());   // the length, in the footer
         Assert.Equal(Top(Card(view, plain), "Frank Herbert"), Top(Card(view, noAuthor), "Frank Herbert"));   // the folder takes the author's line
