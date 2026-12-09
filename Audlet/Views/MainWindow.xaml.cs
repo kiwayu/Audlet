@@ -209,8 +209,9 @@ public partial class MainWindow : Window
 
     private WindowState _shownState = WindowState.Normal;   // what it was before it was minimised
 
-    // The mini player shows in place of this window, which waits minimised with its taskbar button, thumbnail buttons and
-    // Alt+Tab entry, or stays in the tray when it was there. Back, the mini player closes and this window is as it was.
+    // The mini player shows in place of this window, which waits minimised with its taskbar button and thumbnail buttons, or
+    // stays in the tray when it was there; the mini player takes its Alt+Tab entry. Back, the mini player closes and this
+    // window is as it was.
     private MiniPlayerWindow? _mini;
     private void ShowMiniPlayer(bool on)
     {
