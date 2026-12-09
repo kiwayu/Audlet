@@ -115,7 +115,7 @@
                                 <Grid Margin="0,2">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <TextBlock Style="{StaticResource Label}" Text="{Binding Label}" />
-                                    <Button Grid.Column="1" Style="{StaticResource GlassButton}" Tag="key" MinWidth="140" HorizontalAlignment="Left" Content="{Binding Display}"
+                                    <Button Grid.Column="1" Style="{StaticResource GlassButton}" Tag="key" MinWidth="180" HorizontalAlignment="Left" Content="{Binding Display}"
                                             AutomationProperties.AutomationId="{Binding Action}" Click="KeyButton_Click" PreviewKeyDown="KeyButton_PreviewKeyDown" LostKeyboardFocus="KeyButton_LostFocus" />
                                 </Grid>
                             </DataTemplate>
@@ -129,7 +129,7 @@
                                 <Grid Margin="0,2">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <TextBlock Style="{StaticResource Label}" Text="{Binding Label}" />
-                                    <Button Grid.Column="1" Style="{StaticResource GlassButton}" Tag="key" MinWidth="140" HorizontalAlignment="Left" Content="{Binding Display}"
+                                    <Button Grid.Column="1" Style="{StaticResource GlassButton}" Tag="key" MinWidth="180" HorizontalAlignment="Left" Content="{Binding Display}"
                                             Click="KeyButton_Click" PreviewKeyDown="KeyButton_PreviewKeyDown" LostKeyboardFocus="KeyButton_LostFocus" />
                                 </Grid>
                             </DataTemplate>
