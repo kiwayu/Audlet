@@ -21,7 +21,7 @@
                         <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <DockPanel Margin="0,2">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="6,2" Content="Remove"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Remove"
                                         Command="{Binding DataContext.RemoveRootCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                 <TextBlock Style="{StaticResource Label}" Text="{Binding}" />
                             </DockPanel>
@@ -31,7 +31,7 @@
                         <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding}" /></Style></ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate><DataTemplate>
                             <DockPanel Margin="0,2">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="6,2" Content="Remove"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Remove"
                                         Command="{Binding DataContext.RemoveLooseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                 <TextBlock Style="{StaticResource Label}" Text="{Binding}" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
