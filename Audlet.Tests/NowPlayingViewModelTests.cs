@@ -42,9 +42,9 @@ public class NowPlayingViewModelTests : IDisposable
         Assert.Empty(changes);
     }
 
-    // The finish time is worked out from what the time labels show: the rest of the file, or of the book in book mode.
+    // The finish time is when the rest of the book plays out, in file mode too, as when a file ends is of no use to a listener.
     [Fact]
-    public void TheFinishTimeFollowsThePlaceTheSpeedAndThePositionMode()
+    public void TheFinishTimeIsWhenTheRestOfTheBookEndsInEitherPositionMode()
     {
         var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
         store.Load();
@@ -65,9 +65,10 @@ public class NowPlayingViewModelTests : IDisposable
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
         string After(Action change) { raised.Clear(); change(); Assert.Contains(nameof(vm.FinishText), raised); return vm.FinishText; }
 
-        Assert.StartsWith("2 min left, finishes ", vm.FinishText);                                       // the first file, at 1x
-        Assert.StartsWith("1 min left, finishes ", After(() => main.Controller.SetSpeed(1.5)));          // 80 s
-        Assert.StartsWith("3 min left, finishes ", After(() => vm.TogglePositionModeCommand.Execute(null)));   // the book: 160 s
-        Assert.StartsWith("2 min left, finishes ", After(() => main.Controller.SeekBook(60, record: false)));   // 120 s
+        Assert.StartsWith("4 min left, finishes ", vm.FinishText);                                       // the book at 1x, in file mode
+        Assert.StartsWith("3 min left, finishes ", After(() => main.Controller.SetSpeed(1.5)));          // 160 s
+        Assert.StartsWith("2 min left, finishes ", After(() => main.Controller.SeekBook(60, record: false)));   // 120 s; the file's rest is 40 s
+        vm.TogglePositionModeCommand.Execute(null);
+        Assert.StartsWith("2 min left, finishes ", vm.FinishText);                                       // the same in book mode
     }
 }

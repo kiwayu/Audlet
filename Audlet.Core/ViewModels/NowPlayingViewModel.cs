@@ -61,7 +61,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     public bool IsBookMode => Settings.PositionMode == PositionMode.Book;
     public double ShownPosition => IsBookMode ? Controller.BookPositionSec : Controller.PositionSec;
     public double ShownTotal => IsBookMode ? Controller.BookTotalSec : Controller.FileDurationSec;
-    public string FinishText => TimeText.Finish(ShownTotal - ShownPosition, Controller.Speed, DateTime.Now);
+    public string FinishText => TimeText.Finish(Controller.BookTotalSec - Controller.BookPositionSec, Controller.Speed, DateTime.Now);
     public string ChapterLabel => Controller.CurrentChapter is { } c && Controller.CurrentBook is { } b
         ? "Chapter " + (b.Chapters.IndexOf(c) + 1) + " of " + b.Chapters.Count : "";
     public string SleepLabel => Controller.SleepActive
@@ -93,7 +93,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         if (e.PropertyName is nameof(PlaybackController.SleepRemaining) or nameof(PlaybackController.SleepActive))
             OnPropertyChanged(nameof(SleepLabel));
         // The tick raises BookTotalSec four times a second, paused too, so the finish time also keeps up with the clock.
-        if (e.PropertyName is nameof(PlaybackController.PositionSec) or nameof(PlaybackController.BookPositionSec) or nameof(PlaybackController.BookTotalSec) or nameof(PlaybackController.Speed))
+        if (e.PropertyName is nameof(PlaybackController.BookPositionSec) or nameof(PlaybackController.BookTotalSec) or nameof(PlaybackController.Speed))
             OnPropertyChanged(nameof(FinishText));
     }
 
@@ -158,7 +158,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     [RelayCommand] private void TogglePositionMode()
     {
         Settings.PositionMode = IsBookMode ? PositionMode.File : PositionMode.Book; Main.Store.SaveSoon();
-        OnPropertyChanged(nameof(IsBookMode)); OnPropertyChanged(nameof(ShownPosition)); OnPropertyChanged(nameof(ShownTotal)); OnPropertyChanged(nameof(FinishText));
+        OnPropertyChanged(nameof(IsBookMode)); OnPropertyChanged(nameof(ShownPosition)); OnPropertyChanged(nameof(ShownTotal));
         RebuildTicks();
     }
     [RelayCommand] private void ToggleLock() => Controller.Locked = !Controller.Locked;
