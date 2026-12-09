@@ -49,7 +49,8 @@ public class HeaderPanelTests
     public void EveryShelfKeepsItsHeadingAndControlsOnOneLineInTheFirstWindow(Section section) => AppThread.Run(() =>
     {
         using var app = new TestApp();
-        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, section) };
+        // In the window's 14 px text, as the app's theme sets it, so its buttons are as wide as on screen.
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, section), FontSize = 14 };
         AppThread.Layout(view, 926, 700);
 
         var panel = AppThread.Descendants(view).OfType<HeaderPanel>().Single();
