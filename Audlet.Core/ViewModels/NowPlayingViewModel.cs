@@ -23,7 +23,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     public ObservableCollection<Bookmark> Bookmarks { get; } = [];
     public ObservableCollection<HistoryEntry> History { get; } = [];
     public int[] SleepChoices => Models.Settings.SleepChoices;
-    public double[] SpeedChoices { get; } = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
+    public double[] SpeedChoices { get; } = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];   // two full rows of four
 
     [ObservableProperty] private string _newNote = "";
     [ObservableProperty] private double _eq0;
