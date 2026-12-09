@@ -82,6 +82,38 @@ public class OpenedPathsTests : IDisposable
         return (books, [At("Books")]);
     }
 
+    private List<string> Loose => [At(@"Loose\Piranesi.wav"), At(@"Loose\Gone.wav")];
+
+    // Windows' final path as a test has it: Shortcut is Books by another way in, as a junction, a mapped drive against
+    // its share's name, subst or a short 8.3 name would be, and Mapped\Piranesi.wav is the dropped Loose\Piranesi.wav.
+    private string? Final(string path) => @"\\?\" + path.Replace(At("Shortcut"), At("Books"), StringComparison.OrdinalIgnoreCase)
+        .Replace(At(@"Mapped\Piranesi.wav"), At(@"Loose\Piranesi.wav"), StringComparison.OrdinalIgnoreCase);
+
+    [Theory]
+    [InlineData(@"Shortcut\Dune\02.wav", OpenStep.Play)]   // a file of a book the library has
+    [InlineData(@"SHORTCUT\dune", OpenStep.Play)]          // the book's folder, in other letters
+    [InlineData(@"Shortcut\Emma\01.wav", OpenStep.Scan)]   // in a library folder, not yet scanned
+    [InlineData(@"Mapped\Piranesi.wav", OpenStep.Play)]    // a dropped file
+    [InlineData(@"Downloads\Circe.m4b", OpenStep.Add)]     // outside the library by any path
+    public void APathToTheLibraryByAnotherWayInIsTheLibrarysOwn(string path, OpenStep step)
+    {
+        var (books, roots) = Library();
+        foreach (var f in new[] { @"Shortcut\Dune\01.wav", @"Shortcut\Dune\02.wav", @"Shortcut\Emma\01.wav", @"Mapped\Piranesi.wav" }) AppSession.WriteTone(At(f), 1, 440);
+
+        Assert.Equal(step, OpenedPaths.Decide(OpenedPaths.Look(At(path), roots, Loose, Final), books, roots));
+    }
+
+    // Only a path in no library folder or dropped file by its own spelling is read again, so a book opened as the library
+    // has it costs no more than before.
+    [Theory]
+    [InlineData(@"Books\Dune\02.wav")]
+    [InlineData(@"Loose\Piranesi.wav")]
+    public void APathAsTheLibrarySpellsItIsNotReadAgain(string path)
+    {
+        var (books, roots) = Library();
+        Assert.Equal(OpenStep.Play, OpenedPaths.Decide(OpenedPaths.Look(At(path), roots, Loose, _ => throw new InvalidOperationException("read again")), books, roots));
+    }
+
     [Theory]
     [InlineData(@"Books\Dune\02.wav", OpenStep.Play)]       // a file of a book the library has
     [InlineData(@"books\dune\02.WAV", OpenStep.Play)]       // written in other letters
@@ -100,7 +132,7 @@ public class OpenedPathsTests : IDisposable
     public void EachPathPlaysABookNeedsAScanIsAddedOrIsRefused(string path, OpenStep step)
     {
         var (books, roots) = Library();
-        Assert.Equal(step, OpenedPaths.Decide(OpenedPaths.Look(At(path)), books, roots));
+        Assert.Equal(step, OpenedPaths.Decide(OpenedPaths.Look(At(path), roots, Loose, OpenedPaths.FinalPath), books, roots));
     }
 
     [Fact]
@@ -112,6 +144,6 @@ public class OpenedPathsTests : IDisposable
         AppSession.WriteTone(path, 1, 440);
 
         Assert.Equal([path], OpenedPaths.Parse([path], _dir).Paths);
-        Assert.Equal(OpenStep.Add, OpenedPaths.Decide(OpenedPaths.Look(path), books, roots));
+        Assert.Equal(OpenStep.Add, OpenedPaths.Decide(OpenedPaths.Look(path, roots, Loose, OpenedPaths.FinalPath), books, roots));
     }
 }

@@ -56,6 +56,32 @@ public class OpenWithTests : IDisposable
         Assert.Same(dune, main.Controller.CurrentBook);
     });
 
+    // The library's folder reached another way, here through a junction, as a mapped drive, subst or a short name would
+    // reach it: the book plays from its place and is not added again.
+    [Fact]
+    public void AFileOfABookOpenedByAnotherPathToItsFolderPlaysThatBook() => RescanTests.OnUiThread(async () =>
+    {
+        Tone(@"Books\Dune\01.wav");
+        Tone(@"Books\Dune\02.wav");
+        var main = Main();
+        await main.RescanAsync();
+        var dune = main.Store.Library.Books.Single();
+        (dune.FileIndex, dune.PositionSec) = (1, 1.5);
+        var junction = Path.Combine(_dir, "Shortcut");
+        using (var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", junction, Path.Combine(_dir, "Books")]) { CreateNoWindow = true }))
+            mklink!.WaitForExit();
+        try
+        {
+            await main.OpenAsync([Path.Combine(junction, @"Dune\02.wav")]);
+
+            Assert.Same(dune, main.Controller.CurrentBook);
+            Assert.Equal((1, 1.5), (main.Controller.FileIndex, main.Controller.PositionSec));
+            Assert.Single(main.Store.Library.Books);
+            Assert.Empty(main.Store.Settings.LooseFiles);
+        }
+        finally { Directory.Delete(junction); }   // the junction alone: a delete of the folder holding it is refused
+    });
+
     [Fact]
     public void AFileOutsideTheLibraryJoinsItAsADroppedFileAndPlaysOnce() => RescanTests.OnUiThread(async () =>
     {

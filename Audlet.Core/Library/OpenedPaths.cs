@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using Audlet.Models;
+using Microsoft.Win32.SafeHandles;
 
 namespace Audlet.Library;
 
@@ -44,12 +46,44 @@ public static class OpenedPaths
         return startup ? new Launch(true, false, []) : new Launch(false, playPause, paths);
     }
 
-    // What the disk says of an opened path: an audio file, a folder or neither.
-    public static Found Look(string path)
+    // What the disk says of an opened path: an audio file, a folder or neither, in the library's own spelling of it.
+    public static Found Look(string path, IReadOnlyList<string> roots, IReadOnlyList<string> loose, Func<string, string?> finalPath)
     {
         var audio = AudioExtensions.IsAudio(path) && File.Exists(path);
-        return new(path, audio, !audio && Directory.Exists(path));
+        var folder = !audio && Directory.Exists(path);
+        return new(audio || folder ? InLibrarySpelling(path, roots, loose, finalPath) : path, audio, folder);
     }
+
+    // A path into a library folder or to a dropped file by another way in (a junction or link, a mapped drive against its
+    // share's name, subst, a short 8.3 name, a \\?\ prefix) is the same file: Windows opens both at one final path. Only a
+    // path in neither by its own spelling is read again, so a book opened as the library has it costs nothing more.
+    private static string InLibrarySpelling(string path, IReadOnlyList<string> roots, IReadOnlyList<string> loose, Func<string, string?> finalPath)
+    {
+        if (loose.Contains(path, StringComparer.OrdinalIgnoreCase) || roots.Any(r => LibraryMerger.IsUnder(path, r)) || finalPath(path) is not { } final) return path;
+        if (loose.FirstOrDefault(l => final.Equals(finalPath(l), StringComparison.OrdinalIgnoreCase)) is { } dropped) return dropped;
+        foreach (var root in roots)
+            if (finalPath(root) is { } at && LibraryMerger.IsUnder(final, at))
+                return Path.Join(root, final[Path.TrimEndingDirectorySeparator(at).Length..].TrimStart(Path.DirectorySeparatorChar));
+        return path;
+    }
+
+    // The path Windows opens a file or folder at, with links, junctions, mapped and subst drives and short names resolved;
+    // null when it cannot be opened.
+    public static string? FinalPath(string path)
+    {
+        // As .NET's own file calls do, a long local path gets the prefix that lifts the 260 character limit.
+        using var handle = CreateFileW(path.Length < 260 || path.StartsWith(@"\\") ? path : @"\\?\" + path, 0, 7, IntPtr.Zero, 3, BackupSemantics, IntPtr.Zero);
+        if (handle.IsInvalid) return null;
+        var buffer = new char[32768];
+        var length = GetFinalPathNameByHandleW(handle, buffer, buffer.Length, 0);
+        return length is > 0 and < 32768 ? new string(buffer, 0, length) : null;
+    }
+
+    private const uint BackupSemantics = 0x02000000;   // lets a folder be opened, as a file is, to read its path
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetFinalPathNameByHandleW(SafeFileHandle file, [Out] char[] path, int length, int flags);
 
     // A book the library has plays at its saved place. A file or folder in a library folder, or of a book whose files had
     // gone missing, waits for a scan to find it. Any other audio file is added as a dropped one is. Anything else (a

@@ -169,12 +169,13 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task OpenAsync(IReadOnlyList<string> paths)
     {
         if (paths.Count == 0) return;
-        var steps = paths.Select(p => OpenedPaths.Decide(OpenedPaths.Look(p), Store.Library.Books, Store.Settings.RootFolders)).ToList();
-        var add = paths.Where((_, i) => steps[i] == OpenStep.Add).ToList();
+        var found = paths.Select(p => OpenedPaths.Look(p, Store.Settings.RootFolders, Store.Settings.LooseFiles, OpenedPaths.FinalPath)).ToList();
+        var steps = found.Select(f => OpenedPaths.Decide(f, Store.Library.Books, Store.Settings.RootFolders)).ToList();
+        var add = found.Where((_, i) => steps[i] == OpenStep.Add).Select(f => f.Path).ToList();
         if (add.Count > 0) await AddDroppedAsync(add);
         else if (steps.Contains(OpenStep.Scan)) await RescanAsync();
         while (IsScanning) await Task.Delay(50);   // a scan already running when this one was asked for goes round again for it
-        var book = paths.Select(p => OpenedPaths.BookOf(p, Store.Library.Books)).FirstOrDefault(b => b is { Missing: false });
+        var book = found.Select(f => OpenedPaths.BookOf(f.Path, Store.Library.Books)).FirstOrDefault(b => b is { Missing: false });
         if (book is null) { ShowToast("Cannot open " + Path.GetFileName(paths[0])); return; }
         if (Controller.CurrentBook != book) Controller.LoadBook(book, play: true);
         else if (!Controller.IsPlaying) Controller.Play();   // already loaded: it goes on from where it is
