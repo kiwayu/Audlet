@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Audlet.Models;
 
 public enum EndOfBookAction { Stop, NextBook, NextBookPlay }
@@ -45,6 +47,9 @@ public sealed class Settings
     public EndOfBookAction EndOfBookAction { get; set; } = EndOfBookAction.Stop;
     public PositionMode PositionMode { get; set; } = PositionMode.File;
     public SortMode SortMode { get; set; } = SortMode.RecentlyPlayed;
+    // Written only once chosen, so a settings file from before them is written back as it was read.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public GroupMode GroupBy { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ListView { get; set; }   // the library as rows rather than cards
     public string Theme { get; set; } = "System";   // a ThemeCatalog name, or System to follow Windows
     public List<string> Queue { get; set; } = [];
     public string? LastBookId { get; set; }

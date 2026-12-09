@@ -88,4 +88,22 @@ public class ModelsJsonTests
         Assert.Null(read.Narrator);
         Assert.Equal(plain, JsonSerializer.Serialize(read, Json.Options));
     }
+
+    // The library's grouping and list view are written only once chosen: a settings file from before them reads as
+    // ungrouped cards and is written back as it was, until the listener picks one.
+    [Fact]
+    public void TheGroupingAndListViewAreWrittenOnlyOnceChosen()
+    {
+        var plain = JsonSerializer.Serialize(new Settings(), Json.Options);
+        Assert.DoesNotContain("groupBy", plain);
+        Assert.DoesNotContain("listView", plain);
+        var read = JsonSerializer.Deserialize<Settings>(plain, Json.Options)!;
+        Assert.Equal((GroupMode.None, false), (read.GroupBy, read.ListView));
+        Assert.Equal(plain, JsonSerializer.Serialize(read, Json.Options));
+
+        var chosen = JsonSerializer.Serialize(new Settings { GroupBy = GroupMode.Series, ListView = true }, Json.Options);
+        Assert.Contains("\"groupBy\": \"Series\"", chosen);
+        var back = JsonSerializer.Deserialize<Settings>(chosen, Json.Options)!;
+        Assert.Equal((GroupMode.Series, true), (back.GroupBy, back.ListView));
+    }
 }
