@@ -131,10 +131,15 @@
             <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximize" />
             <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Close" />
         </StackPanel>
-        <Border Style="{StaticResource GlassPanel}" Padding="16,8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,56,0,0"
-                Visibility="{Binding Toast, Converter={StaticResource NotNull}}">
-            <TextBlock AutomationProperties.AutomationId="Toast" Text="{Binding Toast}" />
-        </Border>
+        <!-- The toast sits in the title bar over the content column, where it covers no panel; its columns are the sidebar's and the splitter's. -->
+        <Grid IsHitTestVisible="False">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Width, ElementName=SidebarCol}" /><ColumnDefinition Width="6" /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <Border Grid.Column="2" Style="{StaticResource GlassPanel}" Padding="16,4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,5,0,0"
+                    Visibility="{Binding Toast, Converter={StaticResource NotNull}}">
+                <Border.Effect><DropShadowEffect BlurRadius="20" Direction="270" Opacity="0.25" ShadowDepth="6" /></Border.Effect>
+                <TextBlock AutomationProperties.AutomationId="Toast" Text="{Binding Toast}" />
+            </Border>
+        </Grid>
         <Border Style="{StaticResource GlassPanel}" Padding="16,8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,56,24,0"
                 Visibility="{Binding IsScanning, Converter={StaticResource Vis}}">
             <TextBlock Text="{Binding ScanStatus, StringFormat=Scanning {0}}" />
