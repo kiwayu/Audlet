@@ -17,13 +17,15 @@ public static class BookGroups
     {
         if (by == GroupMode.None) return [.. books];
         var entries = new List<object>();
-        var groups = books.GroupBy(b => Value(b, by)?.Trim() ?? "", StringComparer.CurrentCultureIgnoreCase)
+        var none = by switch { GroupMode.Author => "Unknown author", GroupMode.Series => "Not in a series", _ => "Unknown narrator" };
+        // A tag that reads as the heading for no value, as "Unknown Author" does, is no value.
+        var groups = books.GroupBy(b => Value(b, by)?.Trim() is { } v && !v.Equals(none, StringComparison.CurrentCultureIgnoreCase) ? v : "", StringComparer.CurrentCultureIgnoreCase)
             .OrderBy(g => g.Key.Length == 0)
             .ThenBy(g => FilingName(g.Key, by), StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(g => g.Key, StringComparer.Ordinal);
         foreach (var group in groups)
         {
-            entries.Add(new GroupHeading(group.Key.Length > 0 ? group.Key : by switch { GroupMode.Author => "Unknown author", GroupMode.Series => "Not in a series", _ => "Unknown narrator" }));
+            entries.Add(new GroupHeading(group.Key.Length > 0 ? group.Key : none));
             entries.AddRange(by == GroupMode.Series && group.Key.Length > 0 ? group.OrderBy(b => b.SeriesIndex ?? double.MaxValue) : group);   // OrderBy keeps ties in the given order
         }
         return entries;

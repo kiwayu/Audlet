@@ -82,6 +82,19 @@ public class BookGroupsTests
         Assert.Equal(["# Zed", "Has", "# " + heading, "None", "Blank"], Shown(BookGroups.Arrange(books, by)));
     }
 
+    // A tag that reads as the heading for no value, as a tagger writes "Unknown Author", is no value: one group with
+    // the books that have none, last, rather than a group of its own filed under U.
+    [Theory]
+    [InlineData(GroupMode.Author, "Unknown author")]
+    [InlineData(GroupMode.Series, "Not in a series")]
+    [InlineData(GroupMode.Narrator, "Unknown narrator")]
+    public void ATagThatReadsAsTheHeadingForNoValueIsNoValue(GroupMode by, string heading)
+    {
+        var tag = " " + heading.ToUpperInvariant();
+        Book[] books = [B("None"), B("Tagged", tag, tag, tag, 1), B("Has", "Zed", "Zed", "Zed", 1)];
+        Assert.Equal(["# Zed", "Has", "# " + heading, "None", "Tagged"], Shown(BookGroups.Arrange(books, by)));
+    }
+
     // One name in any case or with stray spaces is one group, headed as its first book spells it.
     [Fact]
     public void OneNameInAnyCaseIsOneGroup()
