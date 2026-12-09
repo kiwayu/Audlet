@@ -13,6 +13,9 @@
     <SolidColorBrush x:Key="AccentTextBrush" Color="#FF202020" />
     <SolidColorBrush x:Key="ScrimBrush" Color="#88000000" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#40FFFFFF" />
+    <!-- The selected sidebar item. ThemeService gives it the selection colours in high contrast. -->
+    <SolidColorBrush x:Key="NavSelectedBrush" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="NavSelectedTextBrush" Color="#FFFFFFFF" />
     <!-- Glass surfaces: a sheen from top to bottom and a lit rim. ThemeService replaces these per theme. -->
     <LinearGradientBrush x:Key="GlassPanelBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#2EFFFFFF" Offset="0" /><GradientStop Color="#14FFFFFF" Offset="1" />
@@ -283,7 +286,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource GlassHoverBrush}" /></Trigger>
-                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Trigger>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBrush}" /><Setter Property="Foreground" Value="{DynamicResource NavSelectedTextBrush}" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

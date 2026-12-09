@@ -25,13 +25,18 @@ public static class ThemeService
     // Writes the brushes of a theme into r; hc is whether Windows has high contrast on.
     public static void Paint(ResourceDictionary r, Theme theme, bool hc)
     {
+        // High contrast: the window, its text and the selection take the colours picked for Windows, whatever the theme.
+        string window = SystemColors.WindowColor.ToString(), text = SystemColors.WindowTextColor.ToString();
+        if (hc) theme = theme with { Bg1 = window, Bg2 = window, Bg3 = window, Text = text, Muted = text,
+            Accent = SystemColors.HighlightColor.ToString(), AccentText = SystemColors.HighlightTextColor.ToString() };
         var white = theme.IsDark;
         r["BackgroundBrush"] = Frozen(new LinearGradientBrush(
             [new GradientStop(C(theme.Bg1), 0), new GradientStop(C(theme.Bg2), 0.55), new GradientStop(C(theme.Bg3), 1)],
             new Point(0, 0), new Point(1, 1)));
-        Set(r, "GlassBrush", white ? "#1AFFFFFF" : "#66FFFFFF");
-        Set(r, "GlassBorderBrush", white ? "#26FFFFFF" : "#1F000000");
-        Set(r, "GlassHoverBrush", white ? "#33FFFFFF" : "#1F000000");
+        Set(r, "GlassBrush", hc ? window : white ? "#1AFFFFFF" : "#66FFFFFF");
+        // Tracks, empty covers and hover in high contrast: the window text, faint, so text, fills and thumbs show on them.
+        Set(r, "GlassBorderBrush", hc ? "#66" + text[3..] : white ? "#26FFFFFF" : "#1F000000");
+        Set(r, "GlassHoverBrush", hc ? "#33" + text[3..] : white ? "#33FFFFFF" : "#1F000000");
         Set(r, "GlassTextBrush", theme.Text);
         Set(r, "GlassMutedBrush", theme.Muted);
         Set(r, "AccentFillBrush", theme.Accent);
@@ -56,12 +61,15 @@ public static class ThemeService
         r["TextControlElevationBorderBrush"] = hc ? rim : Rim(white ? "#8BFFFFFF" : "#72000000", 0.025, white ? "#12FFFFFF" : "#0F000000", 0.05);
         // The combo box chevron as .NET 9 drew it: secondary text on dark, primary text on light, grey text in high contrast.
         r["ComboBoxDropDownGlyphForeground"] = hc ? SystemColors.GrayTextBrush : Frozen(new SolidColorBrush(C(white ? "#C5FFFFFF" : "#E4000000")));
-        r["GlassPanelBrush"] = Frozen(new LinearGradientBrush(
+        r["GlassPanelBrush"] = hc ? r["GlassBrush"] : Frozen(new LinearGradientBrush(
             [new GradientStop(C(white ? "#2EFFFFFF" : "#B3FFFFFF"), 0), new GradientStop(C(white ? "#14FFFFFF" : "#8AFFFFFF"), 1)], new Point(0, 0), new Point(0, 1)));
-        r["GlassRimBrush"] = Frozen(new LinearGradientBrush(
+        r["GlassRimBrush"] = hc ? r["GlassTextBrush"] : Frozen(new LinearGradientBrush(
             [new GradientStop(C(white ? "#99FFFFFF" : "#FFFFFFFF"), 0), new GradientStop(C(white ? "#1FFFFFFF" : "#80FFFFFF"), 0.5), new GradientStop(C(white ? "#40FFFFFF" : "#CCFFFFFF"), 1)], new Point(0, 0), new Point(1, 1)));
-        r["GlassButtonBrush"] = Frozen(new LinearGradientBrush(
+        r["GlassButtonBrush"] = hc ? r["GlassBrush"] : Frozen(new LinearGradientBrush(
             [new GradientStop(C(white ? "#40FFFFFF" : "#F0FFFFFF"), 0), new GradientStop(C(white ? "#1AFFFFFF" : "#B3FFFFFF"), 1)], new Point(0, 0), new Point(0, 1)));
+        // The selected sidebar item: the selection colours in high contrast, the soft accent under the theme's text otherwise.
+        r["NavSelectedBrush"] = hc ? r["AccentFillBrush"] : r["AccentSoftBrush"];
+        r["NavSelectedTextBrush"] = hc ? r["AccentTextBrush"] : r["GlassTextBrush"];
     }
 
     private static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
