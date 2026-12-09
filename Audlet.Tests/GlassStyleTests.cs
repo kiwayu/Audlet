@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -46,6 +47,25 @@ public class GlassStyleTests
         var ring = (System.Windows.Shapes.Rectangle)template.LoadContent();
         var inset = ring.Margin.Left + ring.StrokeThickness / 2;
         Assert.Equal((card.CornerRadius.TopLeft - inset, card.CornerRadius.TopLeft - inset), (ring.RadiusX, ring.RadiusY));
+        return Task.CompletedTask;
+    });
+
+    // A tooltip takes the font of the control it belongs to, and the glyph font of an icon button drew its text as boxes.
+    // It shows the font of the window's text instead, as the tooltip of a text button does.
+    [Fact]
+    public void ATooltipOfAnIconButtonShowsItsTextInTheFontOfTheWindow() => RescanTests.OnUiThread(() =>
+    {
+        static ResourceDictionary Load(string name) => (ResourceDictionary)Application.LoadComponent(new Uri($"/Audlet;component/Views/{name}.xaml", UriKind.Relative));
+        var resources = new ResourceDictionary { MergedDictionaries = { Load("Glass"), Load("Controls") } };
+        // An open tooltip lives in a popup WPF makes for it, under the button; this gives it one without opening a window.
+        var tip = new ToolTip { Content = "Close" };
+        var popup = new Popup();
+        typeof(ToolTip).GetField("_parentPopup", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(tip, popup);
+        var close = new Button { Style = (Style)resources["CloseButton"], Resources = resources, Content = popup };
+        popup.Child = tip;
+
+        Assert.Equal("Segoe MDL2 Assets", close.FontFamily.Source);
+        Assert.Equal(SystemFonts.MessageFontFamily.Source, tip.FontFamily.Source);
         return Task.CompletedTask;
     });
 

@@ -249,6 +249,8 @@
         <Setter Property="MaxWidth" Value="320" />
         <Setter Property="Height" Value="Auto" />
         <Setter Property="Width" Value="Auto" />
+        <!-- A tooltip takes the font of its control, so an icon button's drew boxes; it shows the window's font instead. -->
+        <Setter Property="TextElement.FontFamily" Value="{x:Static SystemFonts.MessageFontFamily}" />
         <Setter Property="TextElement.FontSize" Value="12" />
         <Setter Property="TextBlock.TextAlignment" Value="Justify" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolTipForeground}" />
