@@ -19,7 +19,12 @@ public static class ThemeService
         var theme = ThemeCatalog.Resolve(name, SystemIsDark());
         IsDark = theme.IsDark;
         Application.Current.ThemeMode = theme.IsDark ? ThemeMode.Dark : ThemeMode.Light;
-        var r = Application.Current.Resources;
+        Paint(Application.Current.Resources, theme, SystemParameters.HighContrast);
+    }
+
+    // Writes the brushes of a theme into r; hc is whether Windows has high contrast on.
+    public static void Paint(ResourceDictionary r, Theme theme, bool hc)
+    {
         var white = theme.IsDark;
         r["BackgroundBrush"] = Frozen(new LinearGradientBrush(
             [new GradientStop(C(theme.Bg1), 0), new GradientStop(C(theme.Bg2), 0.55), new GradientStop(C(theme.Bg3), 1)],
@@ -45,7 +50,6 @@ public static class ThemeService
             Set(r, k, theme.AccentText);
         // Control rims keep the gradients of the .NET 9 Fluent theme, which .NET 10 redrew; these are its stroke colours.
         // High contrast draws them in the window text colour. A plain button's hover rim is the control rim, as in .NET 9.
-        var hc = SystemParameters.HighContrast;
         var rim = hc ? SystemColors.WindowTextBrush : white ? Rim("#18FFFFFF", 0.33, "#12FFFFFF", 1, absolute: true) : Rim("#29000000", 0.025, "#0F000000", 0.075);
         r["ControlElevationBorderBrush"] = r["ButtonBorderBrushPointerOver"] = rim;
         r["AccentControlElevationBorderBrush"] = hc ? rim : Rim(white ? "#23000000" : "#66000000", 0.025, "#14FFFFFF", 0.075);
