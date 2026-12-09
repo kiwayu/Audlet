@@ -93,7 +93,8 @@ public class StartWithWindowsTests : IDisposable
     }
 
     // Only the Run key says whether Audlet starts with Windows, so a settings file restored from a backup cannot disagree.
-    // A copy installed or moved elsewhere points the entry at itself when it starts, and leaves it off if Windows has it off.
+    // A copy moved elsewhere points the entry at itself when it starts, as the exe the entry named is gone, and leaves it
+    // off if Windows has it off.
     [Fact]
     public void ACopyThatMovedPointsTheEntryAtItselfAndKeepsItOffIfWindowsHasItOff()
     {
@@ -105,6 +106,38 @@ public class StartWithWindowsTests : IDisposable
         Assert.Equal(Command, Run);
         Assert.False(Entry().IsOn);
         Assert.True(Entry().StartsThis);
+    }
+
+    // An installed copy beside an unzipped one: the entry stays with the copy it starts for as long as that copy is there,
+    // so deleting either never leaves it naming a missing exe, and a copy run from any folder does not make itself the
+    // command Windows runs at sign-in. The box shows it on, as Windows still starts Audlet with this library.
+    [Fact]
+    public void AnotherCopyThatIsStillThereKeepsTheEntry()
+    {
+        Directory.CreateDirectory(_dir);
+        var installed = Path.Combine(_dir, "Audlet.exe");
+        File.WriteAllText(installed, "");
+        Entry(installed).IsOn = true;
+
+        Entry().Heal();
+
+        Assert.Equal("\"" + installed + "\" --startup", Run);
+        Assert.True(Entry().IsOn);
+        Assert.False(Entry().StartsThis);
+    }
+
+    // An entry Windows would run nothing from, as one written by hand or damaged, is taken over too.
+    [Theory]
+    [InlineData("")]
+    [InlineData("\"")]
+    [InlineData("D:\\Old\\Audlet.exe --startup")]
+    public void AnEntryThatStartsNoExeThatIsThereIsTakenOver(string command)
+    {
+        _registry.Set(StartWithWindows.RunKey, "Audlet", command);
+
+        Entry().Heal();
+
+        Assert.Equal(Command, Run);
     }
 
     [Fact]

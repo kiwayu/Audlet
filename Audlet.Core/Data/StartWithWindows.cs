@@ -33,11 +33,17 @@ public sealed class StartWithWindows(IUserRegistry registry, string name, string
         }
     }
 
-    // A copy installed or moved elsewhere points the entry at itself as it starts. Whether Windows has it off stays as it was.
+    // A copy installed or moved elsewhere points the entry at itself as it starts, once the exe the entry starts is gone. One
+    // that is still there keeps it, so an installed copy and an unzipped one never take it from each other, and deleting
+    // either never leaves it naming a missing exe. Whether Windows has it off stays as it was.
     public void Heal()
     {
-        if (registry.Get(RunKey, name) is string command && !command.Equals(Command, StringComparison.OrdinalIgnoreCase)) registry.Set(RunKey, name, Command);
+        if (registry.Get(RunKey, name) is string command && !command.Equals(Command, StringComparison.OrdinalIgnoreCase) && !File.Exists(ExeOf(command)))
+            registry.Set(RunKey, name, Command);
     }
+
+    // The exe a command starts: the quoted text at its start, or its first word.
+    private static string ExeOf(string command) => command.StartsWith('"') ? command[1..].Split('"')[0] : command.Split(' ')[0];
 
     // Whether the entry starts this very exe, which a start-up launch checks before it does anything.
     public bool StartsThis => registry.Get(RunKey, name) is string command && command.Equals(Command, StringComparison.OrdinalIgnoreCase);
