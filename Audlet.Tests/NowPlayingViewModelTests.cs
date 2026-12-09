@@ -42,6 +42,27 @@ public class NowPlayingViewModelTests : IDisposable
         Assert.Empty(changes);
     }
 
+    // A sleep timer shows its time on the Sleep buttons as soon as it starts, playing or not, with the hours of a long one.
+    [Fact]
+    public void TheSleepButtonsShowANewTimerAtOnceWithItsHours()
+    {
+        var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        var main = new MainViewModel(store, new PlaybackController(_player, store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new WpfShell());
+        using var vm = new NowPlayingViewModel(main);
+        string Bar() => (string)new Audlet.Converters.SleepGlyph().Convert(main.Controller.SleepRemaining, typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(("Sleep", ""), (vm.SleepLabel, Bar()));
+        main.Controller.StartSleep(30);
+        Assert.Equal(("30:00", " 30:00"), (vm.SleepLabel, Bar()));
+        main.Controller.StartSleep(90);
+        Assert.Equal(("1:30:00", " 1:30:00"), (vm.SleepLabel, Bar()));
+        main.Controller.StartSleepUntilChapterEnd();
+        Assert.Equal(("chapter", ""), (vm.SleepLabel, Bar()));
+        main.Controller.StopSleep();
+        Assert.Equal(("Sleep", ""), (vm.SleepLabel, Bar()));
+    }
+
     // The finish time is when the rest of the book plays out, in file mode too, as when a file ends is of no use to a listener.
     [Fact]
     public void TheFinishTimeIsWhenTheRestOfTheBookEndsInEitherPositionMode()

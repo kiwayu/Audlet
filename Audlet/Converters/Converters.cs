@@ -95,7 +95,7 @@ public sealed class PlayName : IValueConverter
 public sealed class SleepGlyph : IValueConverter
 {
     public object Convert(object v, Type t, object p, CultureInfo c) =>
-        v is TimeSpan ts && ts > TimeSpan.Zero ? " " + ts.ToString(@"mm\:ss") : "";
+        v is TimeSpan ts && ts > TimeSpan.Zero ? " " + TimeText.Format(ts.TotalSeconds) : "";
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 

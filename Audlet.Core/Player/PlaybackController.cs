@@ -225,8 +225,9 @@ public sealed partial class PlaybackController : ObservableObject
         }
     }
 
-    public void StartSleep(int minutes) { _sleep.Fadeout = _store.Settings.SleepFadeout; _sleep.Start(TimeSpan.FromMinutes(minutes), DateTime.UtcNow); SleepActive = true; _dozeMarked = false; }
-    public void StartSleepUntilChapterEnd() { _sleep.StartUntilChapterEnd(); SleepActive = true; }
+    // Remaining is set here too, as the tick updates it only while playing.
+    public void StartSleep(int minutes) { _sleep.Fadeout = _store.Settings.SleepFadeout; _sleep.Start(TimeSpan.FromMinutes(minutes), DateTime.UtcNow); SleepRemaining = TimeSpan.FromMinutes(minutes); SleepActive = true; _dozeMarked = false; }
+    public void StartSleepUntilChapterEnd() { _sleep.StartUntilChapterEnd(); SleepRemaining = TimeSpan.Zero; SleepActive = true; }
     public void StopSleep() { _sleep.Stop(); SleepActive = false; _player.Volume = 1.0; SleepRemaining = TimeSpan.Zero; }
     public void ResetSleep() { _sleep.Reset(DateTime.UtcNow); _player.Volume = 1.0; _dozeMarked = false; }
 

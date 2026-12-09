@@ -65,7 +65,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     public string ChapterLabel => Controller.CurrentChapter is { } c && Controller.CurrentBook is { } b
         ? "Chapter " + (b.Chapters.IndexOf(c) + 1) + " of " + b.Chapters.Count : "";
     public string SleepLabel => Controller.SleepActive
-        ? (Controller.SleepRemaining > TimeSpan.Zero ? Controller.SleepRemaining.ToString(@"mm\:ss") : "chapter")
+        ? (Controller.SleepRemaining > TimeSpan.Zero ? TimeText.Format(Controller.SleepRemaining.TotalSeconds) : "chapter")
         : "Sleep";
 
     public NowPlayingViewModel(MainViewModel main)
