@@ -10,6 +10,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 - Rename books, create folders for genres or authors, and move books between them from the library
 - Find a cover and blurb online from Audible, Apple Books, Open Library, or Google Books and pick the one you want
 - Big and small rewind and forward, chapters, position in file or in book
+- How long the rest of the file or book takes at the current speed, and the time it finishes
 - Speed with pitch preserved, pitch shift, five-band equalizer, volume boost, skip silence
 - Auto-rewind after a pause, skip the start and end of every file, lock buttons
 - Sleep timer with fadeout and a daily schedule

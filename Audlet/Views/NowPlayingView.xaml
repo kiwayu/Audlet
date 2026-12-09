@@ -156,7 +156,7 @@
                         <v:DecorativeItems.ItemTemplate><DataTemplate><Rectangle Width="2" Height="6" Fill="{DynamicResource GlassTextBrush}" Opacity="0.85" /></DataTemplate></v:DecorativeItems.ItemTemplate>
                     </v:DecorativeItems>
                 </Grid>
-                <Grid Margin="0,4,0,12">
+                <Grid Margin="0,4,0,0">
                     <TextBlock AutomationProperties.AutomationId="Position" Text="{Binding ShownPosition, Converter={StaticResource Time}}" HorizontalAlignment="Left" />
                     <Button Style="{StaticResource GlassButton}" Padding="8,2" Background="Transparent" HorizontalAlignment="Center" Command="{Binding TogglePositionModeCommand}" ToolTip="Switch between file and book position">
                         <TextBlock AutomationProperties.AutomationId="ChapterLabel" Text="{Binding ChapterLabel}" Foreground="{DynamicResource GlassMutedBrush}" />
@@ -165,6 +165,8 @@
                         <TextBlock.Text><MultiBinding Converter="{StaticResource Remaining}" Mode="OneWay"><Binding Path="ShownPosition" /><Binding Path="ShownTotal" /></MultiBinding></TextBlock.Text>
                     </TextBlock>
                 </Grid>
+                <!-- Under the time left: how long that takes at the current speed, and the clock time it ends. -->
+                <TextBlock AutomationProperties.AutomationId="FinishTime" Text="{Binding FinishText}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" HorizontalAlignment="Right" Margin="0,2,0,12" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Visibility="{Binding Controller.Locked, Converter={StaticResource Hid}}">
                         <Button Style="{StaticResource TransportButton}" FontFamily="Segoe MDL2 Assets" Content="&#xE892;" AutomationProperties.AutomationId="PrevChapter" Click="PrevChapter_Click" ToolTip="Start of chapter" Margin="0,0,10,0" Visibility="{Binding Settings.ShowPrevNextFile, Converter={StaticResource Vis}}" />

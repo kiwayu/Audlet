@@ -3,6 +3,7 @@ using Audlet.Data;
 using Audlet.Library;
 using Audlet.Models;
 using Audlet.Player;
+using Audlet.Tests.E2E;
 using Audlet.ViewModels;
 using Audlet.Views;
 
@@ -39,5 +40,34 @@ public class NowPlayingViewModelTests : IDisposable
         main.Controller.LoadBook(two, play: false);
 
         Assert.Empty(changes);
+    }
+
+    // The finish time is worked out from what the time labels show: the rest of the file, or of the book in book mode.
+    [Fact]
+    public void TheFinishTimeFollowsThePlaceTheSpeedAndThePositionMode()
+    {
+        var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
+        store.Load();
+        var files = new[] { "01.wav", "02.wav" }.Select(f => Path.Combine(_dir, "Two parts", f)).ToList();
+        files.ForEach(f => AppSession.WriteTone(f, 120, 440));
+        var book = new Book
+        {
+            Id = Path.Combine(_dir, "Two parts"), Title = "Two parts",
+            Files = files.Select(f => new AudioFile(f, 120, Path.GetFileName(f))).ToList(),
+            Chapters = [new Chapter("01", 0, 0, 120), new Chapter("02", 1, 0, 120)],
+        };
+        store.Library.Books.Add(book);
+        var main = new MainViewModel(store, new PlaybackController(_player, store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new WpfShell());
+        using var vm = new NowPlayingViewModel(main);
+        Assert.Equal("", vm.FinishText);   // no book loaded
+        main.Controller.LoadBook(book, play: false);
+        var raised = new List<string>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
+        string After(Action change) { raised.Clear(); change(); Assert.Contains(nameof(vm.FinishText), raised); return vm.FinishText; }
+
+        Assert.StartsWith("2 min left, finishes ", vm.FinishText);                                       // the first file, at 1x
+        Assert.StartsWith("1 min left, finishes ", After(() => main.Controller.SetSpeed(1.5)));          // 80 s
+        Assert.StartsWith("3 min left, finishes ", After(() => vm.TogglePositionModeCommand.Execute(null)));   // the book: 160 s
+        Assert.StartsWith("2 min left, finishes ", After(() => main.Controller.SeekBook(60, record: false)));   // 120 s
     }
 }
