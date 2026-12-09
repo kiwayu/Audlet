@@ -2,7 +2,7 @@ using Audlet.Models;
 
 namespace Audlet.Library;
 
-public sealed record FileMeta(double DurationSec, string? Title, string? Album, string? Artist, IReadOnlyList<Chapter> Chapters, string? Series = null, double? SeriesIndex = null);
+public sealed record FileMeta(double DurationSec, string? Title, string? Album, string? Artist, IReadOnlyList<Chapter> Chapters, string? Series = null, double? SeriesIndex = null, string? Narrator = null);
 
 public sealed class LibraryScanner
 {
@@ -95,6 +95,7 @@ public sealed class LibraryScanner
             Title = isFolder ? (first?.Album is { Length: > 0 } album ? album : fallbackTitle)
                              : (first?.Title is { Length: > 0 } t ? t : fallbackTitle),
             Author = first?.Artist ?? "",
+            Narrator = first?.Narrator,
             Breadcrumb = breadcrumb == "." ? "" : breadcrumb,
             Series = series,
             SeriesIndex = seriesIndex,

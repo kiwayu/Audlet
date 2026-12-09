@@ -16,6 +16,7 @@ public sealed class Book
     public required string Id { get; set; }
     public string Title { get; set; } = "";
     public string Author { get; set; } = "";
+    public string? Narrator { get; set; }          // from the tags, read again on every scan
     public string Breadcrumb { get; set; } = "";
     public string? Description { get; set; }
     public List<string> Companions { get; set; } = [];   // text, PDF or subtitle files found beside the book

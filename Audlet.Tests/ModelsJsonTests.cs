@@ -52,4 +52,19 @@ public class ModelsJsonTests
         Assert.Equal(EndOfBookAction.Stop, s.EndOfBookAction);
         Assert.Empty(s.RootFolders);
     }
+
+    // Book JSON has no version: a field a version does not know is skipped, and an empty one is not written. A book
+    // without a narrator is written as it was before there was one, and older files read as books without one.
+    [Fact]
+    public void TheNarratorIsKeptAndABookWithoutOneIsWrittenAsBefore()
+    {
+        var json = JsonSerializer.Serialize(new Book { Id = @"C:\b\one", Narrator = "Ray Porter" }, Json.Options);
+        Assert.Equal("Ray Porter", JsonSerializer.Deserialize<Book>(json, Json.Options)!.Narrator);
+
+        var plain = JsonSerializer.Serialize(new Book { Id = @"C:\b\one", Title = "One", Author = "Andy Weir" }, Json.Options);
+        Assert.DoesNotContain("narrator", plain, StringComparison.OrdinalIgnoreCase);
+        var read = JsonSerializer.Deserialize<Book>(plain, Json.Options)!;
+        Assert.Null(read.Narrator);
+        Assert.Equal(plain, JsonSerializer.Serialize(read, Json.Options));
+    }
 }

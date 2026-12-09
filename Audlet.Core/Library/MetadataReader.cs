@@ -17,7 +17,7 @@ public static class MetadataReader
                 .ToList() ?? [];
             if (chapters.Count == 1) chapters = [];
             double? part = double.TryParse(track.SeriesPart, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sp) ? sp : null;
-            return new FileMeta(duration, Nul(track.Title), Nul(track.Album), Nul(track.Artist) ?? Nul(track.AlbumArtist), chapters, Nul(track.SeriesTitle), part);
+            return new FileMeta(duration, Nul(track.Title), Nul(track.Album), Nul(track.Artist) ?? Nul(track.AlbumArtist), chapters, Nul(track.SeriesTitle), part, Narrator(track));
         }
         catch (Exception)
         {
@@ -34,6 +34,16 @@ public static class MetadataReader
         }
         catch (Exception) { return null; }
     }
+
+    // ATL reads ID3 TXXX:NARRATOR, MP4 ----:com.apple.iTunes:NARRATOR and Vorbis NARRATOR all as NARRATOR, and keeps
+    // Audible's MP4 atom as ©nrt; Vorbis comments name an audiobook's reader PERFORMER. Without those, the composer:
+    // Audible downloads and audiobook taggers put the narrator there, and a library of audiobooks seldom holds music
+    // whose composer would show instead.
+    private static readonly string[] NarratorFields = ["NARRATOR", "©nrt", "PERFORMER"];
+
+    private static string? Narrator(Track track) =>
+        NarratorFields.Select(f => Nul(track.AdditionalFields.FirstOrDefault(kv => kv.Key.Equals(f, StringComparison.OrdinalIgnoreCase)).Value))
+            .FirstOrDefault(n => n is not null) ?? Nul(track.Composer);
 
     private static string? Nul(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

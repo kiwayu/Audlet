@@ -163,4 +163,14 @@ public class LibraryScannerTests : IDisposable
         Touch("E", "b.png"); Touch("E", "a.webp"); Touch("E", "01.mp3");
         Assert.Equal("a.webp", Path.GetFileName(AudioExtensions.PickCoverFile(Path.Combine(_root, "E"))));
     }
+
+    [Fact]
+    public void TheNarratorComesFromTheFirstFile()
+    {
+        Touch("Dune", "01.mp3");
+        Touch("Dune", "02.mp3");
+        var dune = new LibraryScanner(p => Meta(p) with { Narrator = p.EndsWith("01.mp3") ? "Scott Brick" : "Someone Else" }).Scan([_root]).Single();
+        Assert.Equal("Scott Brick", dune.Narrator);
+        Assert.Null(new LibraryScanner(Meta).Scan([_root]).Single().Narrator);
+    }
 }

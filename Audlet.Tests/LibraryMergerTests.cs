@@ -225,4 +225,18 @@ public class LibraryMergerTests
         LibraryMerger.Merge(existing, [B(@"c:\B\case", "1.mp3")]);
         Assert.Single(existing);
     }
+
+    // Tags are read again on every scan, so a narrator added to the files or taken out of them reaches the book.
+    [Fact]
+    public void ARescanTakesTheNarratorFromTheTags()
+    {
+        var existing = new List<Book> { B(@"C:\b\one", "1.mp3") };
+        var tagged = B(@"C:\b\one", "1.mp3");
+        tagged.Narrator = "Ray Porter";
+
+        LibraryMerger.Merge(existing, [tagged]);
+        Assert.Equal("Ray Porter", existing.Single().Narrator);
+        LibraryMerger.Merge(existing, [B(@"C:\b\one", "1.mp3")]);
+        Assert.Null(existing.Single().Narrator);
+    }
 }
