@@ -238,11 +238,11 @@
                 <Border Style="{StaticResource GlassPanel}">
                     <StackPanel Width="300">
                         <UniformGrid Columns="5" Height="140">
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq0}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="60 Hz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq1}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="230 Hz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq2}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="910 Hz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq3}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="3.6 kHz" />
-                            <Slider Orientation="Vertical" Minimum="-15" Maximum="15" Value="{Binding Eq4}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="14 kHz" />
+                            <Slider Orientation="Vertical" HorizontalAlignment="Center" Minimum="-15" Maximum="15" Value="{Binding Eq0}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="60 Hz" />
+                            <Slider Orientation="Vertical" HorizontalAlignment="Center" Minimum="-15" Maximum="15" Value="{Binding Eq1}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="230 Hz" />
+                            <Slider Orientation="Vertical" HorizontalAlignment="Center" Minimum="-15" Maximum="15" Value="{Binding Eq2}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="910 Hz" />
+                            <Slider Orientation="Vertical" HorizontalAlignment="Center" Minimum="-15" Maximum="15" Value="{Binding Eq3}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="3.6 kHz" />
+                            <Slider Orientation="Vertical" HorizontalAlignment="Center" Minimum="-15" Maximum="15" Value="{Binding Eq4}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="14 kHz" />
                         </UniformGrid>
                         <UniformGrid Columns="5"><TextBlock Text="60" HorizontalAlignment="Center" /><TextBlock Text="230" HorizontalAlignment="Center" /><TextBlock Text="910" HorizontalAlignment="Center" /><TextBlock Text="3.6k" HorizontalAlignment="Center" /><TextBlock Text="14k" HorizontalAlignment="Center" /></UniformGrid>
                         <UniformGrid Columns="2" Margin="0,8,0,0">
