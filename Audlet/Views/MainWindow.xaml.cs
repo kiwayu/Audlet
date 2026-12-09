@@ -65,8 +65,10 @@ public partial class MainWindow : Window
         }
         _tray?.Dispose();
         _hotkeys?.Dispose();
-        if (WindowState != WindowState.Minimized) s.WindowMaximized = WindowState == WindowState.Maximized;   // started minimised at sign-in and never opened
-        if (WindowState == WindowState.Normal) { s.WindowLeft = Left; s.WindowTop = Top; s.WindowWidth = Width; s.WindowHeight = Height; }
+        // Minimised, it keeps the state and the place it comes back to, as when it started minimised at sign-in and never opened.
+        var state = WindowState == WindowState.Minimized ? _shownState : WindowState;
+        s.WindowMaximized = state == WindowState.Maximized;
+        if (state == WindowState.Normal && RestoreBounds is { IsEmpty: false } r) { s.WindowLeft = r.Left; s.WindowTop = r.Top; s.WindowWidth = r.Width; s.WindowHeight = r.Height; }
         if (SidebarCol.ActualWidth > 0) s.SidebarWidth = SidebarCol.ActualWidth;   // none while a window started in the tray has never been shown
     }
 
@@ -195,9 +197,11 @@ public partial class MainWindow : Window
     public void Restore()
     {
         Show();
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (WindowState == WindowState.Minimized) WindowState = _shownState;
         Activate();
     }
+
+    private WindowState _shownState = WindowState.Normal;   // what it was before it was minimised
 
     // A start at sign-in. Set up as on showing but not shown, so only the tray icon appears; or minimised on the taskbar
     // when closing quits. Either way the window takes no focus.
@@ -242,6 +246,7 @@ public partial class MainWindow : Window
     {
         base.OnStateChanged(e);
         ShowState(MaximizeButton, WindowState);
+        if (WindowState != WindowState.Minimized) _shownState = WindowState;
     }
 
     // Glyph and tooltip, and through the tooltip the screen reader name, change together; static so a test needs no window.
