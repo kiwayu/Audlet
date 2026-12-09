@@ -1,5 +1,9 @@
+using System.Windows.Automation;
+using System.Windows.Controls;
 using Audlet.Models;
 using Audlet.Player;
+using Audlet.ViewModels;
+using Audlet.Views;
 
 namespace Audlet.Tests;
 
@@ -48,4 +52,23 @@ public class SleepTimerTests
         var s = new SleepSchedule { Enabled = true, FromTime = new TimeOnly(fh, fm), ToTime = new TimeOnly(th, tm) };
         Assert.Equal(expected, s.Contains(new TimeOnly(h, m)));
     }
+
+    // The times only count while the schedule is on, so in Settings they take input only then.
+    [Fact]
+    public void TheScheduleTimesInSettingsTakeInputOnlyWhileTheScheduleIsOn() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var view = new SettingsView { DataContext = new SettingsViewModel(app.Main) };
+        AppThread.Layout(view, 1000, 2700);
+        var all = AppThread.Descendants(view).ToList();
+        var schedule = all.OfType<CheckBox>().Single(c => AutomationProperties.GetName(c) == "Start automatically on a schedule");
+        var times = all.OfType<TextBox>().Where(t => AutomationProperties.GetName(t) is "From (HH:mm)" or "To (HH:mm)").ToList();
+
+        Assert.Equal(2, times.Count);
+        Assert.False(schedule.IsChecked);
+        Assert.All(times, t => Assert.False(t.IsEnabled));
+        schedule.IsChecked = true;
+        Assert.All(times, t => Assert.True(t.IsEnabled));
+        return Task.CompletedTask;
+    });
 }
