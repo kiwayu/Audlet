@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+
 namespace Audlet.Tests;
 
 // One running copy per data folder. Each claim runs on a thread of its own, as each copy of the app is a process of its own.
@@ -5,16 +8,19 @@ public class SingleInstanceTests
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), "wap-single-" + Guid.NewGuid().ToString("N"));
 
-    // Claims on a new thread and keeps the claim until release is set, then lets go on that same thread.
-    private static (Task<SingleInstance?> Claimed, ManualResetEventSlim Release) Hold(string data, TimeSpan wait, Action? onShow = null)
+    // Claims on a new thread and keeps the claim until release is set, then lets go on that same thread. With open, the
+    // claim takes the paths later launches hand over, after listenAfter.
+    private static (Task<SingleInstance?> Claimed, ManualResetEventSlim Release) Hold(string data, TimeSpan wait, string[]? paths = null,
+        Func<string[], bool>? open = null, TimeSpan listenAfter = default)
     {
         var release = new ManualResetEventSlim();
         var claimed = new TaskCompletionSource<SingleInstance?>();
         new Thread(() =>
         {
-            var claim = SingleInstance.Claim(data, wait);
-            if (claim is not null && onShow is not null) claim.OnShowRequested(onShow);
+            var claim = SingleInstance.Claim(data, wait, paths ?? []);
             claimed.SetResult(claim);
+            Thread.Sleep(listenAfter);
+            if (claim is not null && open is not null) claim.OnOpenRequested(open);
             release.Wait();
             claim?.Dispose();
         }) { IsBackground = true }.Start();
@@ -22,17 +28,51 @@ public class SingleInstanceTests
     }
 
     [Fact]
-    public async Task ASecondLaunchOnTheSameDataFolderShowsTheFirstWindowAndDoesNotRun()
+    public async Task ASecondLaunchHandsItsFilesToTheRunningCopyAndEndsAtOnce()
     {
-        var shown = new ManualResetEventSlim();
-        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero, shown.Set);
+        var handed = new BlockingCollection<string[]>();
+        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero, open: p => { handed.Add(p); return true; });
         Assert.NotNull(await first);
 
-        var (second, releaseSecond) = Hold(_data, TimeSpan.FromMilliseconds(300));
+        var time = Stopwatch.StartNew();
+        var (second, releaseSecond) = Hold(_data, TimeSpan.FromSeconds(30), ["C:\\Books\\Ünïcödé 書\\01 \"a\".mp3", @"C:\Books\Dune"]);
 
         Assert.Null(await second);
-        Assert.True(shown.Wait(TimeSpan.FromSeconds(10)), "the running copy was not asked to show its window");
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(10), $"the launch waited {time.Elapsed} after the running copy took its files");
+        Assert.True(handed.TryTake(out var paths, TimeSpan.FromSeconds(10)), "the running copy was not handed the files");
+        Assert.Equal(["C:\\Books\\Ünïcödé 書\\01 \"a\".mp3", @"C:\Books\Dune"], paths);
         releaseFirst.Set(); releaseSecond.Set();
+    }
+
+    // A plain second launch, as from the Start menu, hands over no files: the running copy shows its window.
+    [Fact]
+    public async Task ALaunchWithNoFilesAsksTheRunningCopyToShowItself()
+    {
+        var handed = new BlockingCollection<string[]>();
+        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero, open: p => { handed.Add(p); return true; });
+        Assert.NotNull(await first);
+
+        var (second, releaseSecond) = Hold(_data, TimeSpan.FromSeconds(30));
+
+        Assert.Null(await second);
+        Assert.True(handed.TryTake(out var paths, TimeSpan.FromSeconds(10)), "the running copy was not asked to show its window");
+        Assert.Empty(paths);
+        releaseFirst.Set(); releaseSecond.Set();
+    }
+
+    // Explorer starts one copy per selected file, all at once, and the first may still be starting.
+    [Fact]
+    public async Task LaunchesAtOnceWhileTheFirstStartsEachHandOverTheirFiles()
+    {
+        var handed = new ConcurrentBag<string>();
+        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero, open: p => { foreach (var x in p) handed.Add(x); return true; }, listenAfter: TimeSpan.FromSeconds(1));
+        Assert.NotNull(await first);
+
+        var launches = Enumerable.Range(0, 4).Select(i => Hold(_data, TimeSpan.FromSeconds(30), [$@"C:\Books\{i}.mp3"])).ToList();
+
+        foreach (var (claimed, _) in launches) Assert.Null(await claimed);
+        Assert.Equal(["C:\\Books\\0.mp3", "C:\\Books\\1.mp3", "C:\\Books\\2.mp3", "C:\\Books\\3.mp3"], handed.Order());
+        releaseFirst.Set(); launches.ForEach(l => l.Release.Set());
     }
 
     [Fact]
@@ -53,16 +93,17 @@ public class SingleInstanceTests
         Assert.NotEqual(SingleInstance.Name(_data), SingleInstance.Name(_data + "-other"));
     }
 
-    // Restore starts a new copy and then quits; the new copy waits for the old one to let go and carries on in its place.
+    // Restore starts a new copy and then quits. The quitting copy takes nothing, and the new copy waits for it to let go
+    // and carries on in its place.
     [Fact]
     public async Task ALaunchWhileTheRunningCopyIsQuittingCarriesOnOnceItHasQuit()
     {
         ManualResetEventSlim? releaseFirst = null;
-        var (first, release) = Hold(_data, TimeSpan.Zero, () => releaseFirst!.Set());
+        var (first, release) = Hold(_data, TimeSpan.Zero, open: _ => { releaseFirst!.Set(); return false; });
         releaseFirst = release;
         Assert.NotNull(await first);
 
-        var (second, releaseSecond) = Hold(_data, TimeSpan.FromSeconds(30));
+        var (second, releaseSecond) = Hold(_data, TimeSpan.FromSeconds(30), [@"C:\Books\Dune"]);
 
         Assert.NotNull(await second);
         releaseSecond.Set();

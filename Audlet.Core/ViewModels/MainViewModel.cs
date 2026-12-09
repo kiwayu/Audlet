@@ -150,6 +150,24 @@ public sealed partial class MainViewModel : ObservableObject
         ShowToast(added == 1 ? "Added 1 item to the library" : "Added " + added + " items to the library");
     }
 
+    // Paths opened with Audlet, from Explorer's Open with or a command line, each first read by OpenedPaths.Parse. A file of
+    // a book the library has opens that book at its saved place; another audio file joins the library as a dropped one
+    // does. The first path that leads to a book plays it.
+    public async Task OpenAsync(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0) return;
+        var steps = paths.Select(p => OpenedPaths.Decide(p, Store.Library.Books, Store.Settings.RootFolders)).ToList();
+        var add = paths.Where((_, i) => steps[i] == OpenStep.Add).ToList();
+        if (add.Count > 0) await AddDroppedAsync(add);
+        else if (steps.Contains(OpenStep.Scan)) await RescanAsync();
+        while (IsScanning) await Task.Delay(50);   // a scan already running when this one was asked for goes round again for it
+        var book = paths.Select(p => OpenedPaths.BookOf(p, Store.Library.Books)).FirstOrDefault(b => b is { Missing: false });
+        if (book is null) { ShowToast("Cannot open " + Path.GetFileName(paths[0])); return; }
+        if (Controller.CurrentBook != book) Controller.LoadBook(book, play: true);
+        else if (!Controller.IsPlaying) Controller.Play();   // already loaded: it goes on from where it is
+        Section = Section.NowPlaying;
+    }
+
     public async void ShowToast(string text)
     {
         Toast = text;

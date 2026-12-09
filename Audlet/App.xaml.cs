@@ -32,7 +32,9 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, a) => { if (a.ExceptionObject is Exception ex) ErrorLog.WriteAndSave(AppPaths.Root, "app", ex, SaveOnUiThread(), _errors); };
         TaskScheduler.UnobservedTaskException += (_, a) => { ErrorLog.WriteAndSave(AppPaths.Root, "task", a.Exception, SaveOnUiThread(), _errors); a.SetObserved(); };
         // Close to tray is on by default, so a second launch from the Start menu is common; it shows this copy instead.
-        _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10));
+        // A file opened with Audlet from Explorer comes as an argument, and a second launch hands it to this copy.
+        var paths = OpenedPaths.Parse(e.Args, Environment.CurrentDirectory);
+        _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10), paths);
         if (_instance is null) { Shutdown(); return; }
         var missing = NativeLibraries.Missing();
         if (missing.Count > 0)
@@ -59,15 +61,34 @@ public partial class App : Application
         var window = new MainWindow { DataContext = _vm };
         MainWindow = window;
         window.Show();
-        _instance.OnShowRequested(() => Dispatcher.BeginInvoke(window.Restore));
+        _instance.OnOpenRequested(HandedOver);
         if (store.Settings.LastBookId is { } id && store.Library.Books.FirstOrDefault(b => b.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } last)
         {
             _controller.LoadBook(last, play: false);
             _vm.Section = Section.NowPlaying;
         }
         if (!_vm.FirstRun) _ = _vm.RescanAsync();
+        _ = _vm.OpenAsync(paths);
         _ = _vm.CheckForUpdatesAsync();
         _started = true;
+    }
+
+    // Runs on a pool thread for each later launch, with the paths it was asked to open. At normal priority, so one that
+    // comes as the app quits waits behind the quit and is not taken; the launch then carries on in this copy's place.
+    private bool HandedOver(string[] handed)
+    {
+        var taken = false;
+        try
+        {
+            Dispatcher.Invoke(() =>
+            {
+                ((MainWindow)MainWindow).Restore();
+                _ = _vm!.OpenAsync(OpenedPaths.Parse(handed, AppContext.BaseDirectory));
+                taken = true;
+            }, System.Windows.Threading.DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(5));
+        }
+        catch (Exception e) when (e is OperationCanceledException or InvalidOperationException) { }
+        return taken;
     }
 
     // The library's lists belong to the UI thread. From another thread the save waits briefly for it, and gives up if it is stuck.

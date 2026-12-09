@@ -1,0 +1,99 @@
+using Audlet.Library;
+using Audlet.Models;
+using Audlet.Tests.E2E;
+
+namespace Audlet.Tests;
+
+// What Explorer's Open with or a command line hands Audlet is untrusted: it is read as paths, and each path is checked
+// against the disk and the library before anything acts on it.
+public class OpenedPathsTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "wap-open-" + Guid.NewGuid().ToString("N"));
+
+    public OpenedPathsTests() => Directory.CreateDirectory(_dir);
+    public void Dispose() => Directory.Delete(_dir, true);
+
+    private string At(string relative) => Path.Combine(_dir, relative);
+
+    [Fact]
+    public void ArgumentsBecomeFullPathsInTheirOrderWithoutRepeats()
+    {
+        string[] args =
+        [
+            At(@"Downloads\b.mp3"),
+            @"Ünïcödé 書\Kapitel 1 – Anfang.mp3",      // relative to the folder the launch ran in
+            "\"" + At(@"With spaces\a b.m4b") + "\"",  // quotes left around a path
+            At(@"Books\Dune") + "\\",                  // a folder written with its separator
+            At(@"Books\Emma") + "\"",                  // "C:\Books\Emma\" on a command line arrives as C:\Books\Emma"
+            At(@"DOWNLOADS\B.MP3"),                    // the first again
+        ];
+
+        Assert.Equal([At(@"Downloads\b.mp3"), At(@"Ünïcödé 書\Kapitel 1 – Anfang.mp3"), At(@"With spaces\a b.m4b"), At(@"Books\Dune"), At(@"Books\Emma")],
+            OpenedPaths.Parse(args, _dir));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\"\"")]
+    [InlineData("a\0b.mp3")]
+    public void TextThatIsNoPathIsDropped(string arg) => Assert.Empty(OpenedPaths.Parse([arg], _dir));
+
+    [Fact]
+    public void ParsingFullPathsAgainChangesNothing()
+    {
+        var once = OpenedPaths.Parse([@"Books\Dune\01.wav", "x.mp3"], _dir);
+        Assert.Equal(once, OpenedPaths.Parse(once, @"C:\"));
+    }
+
+    // The library: Books holds Dune, scanned, and Emma, copied in since; Loose\Piranesi.wav was dropped onto the window,
+    // and Loose\Gone.wav went missing while its drive was out. Downloads lies outside the library.
+    private (List<Book> Books, List<string> Roots) Library()
+    {
+        foreach (var f in new[] { @"Books\Dune\01.wav", @"Books\Dune\02.wav", @"Books\Emma\01.wav", @"Loose\Piranesi.wav", @"Loose\Gone.wav", @"Downloads\Circe.m4b" })
+            AppSession.WriteTone(At(f), 1, 440);
+        File.WriteAllText(At(@"Books\Dune\cover.jpg"), "");
+        File.WriteAllText(At(@"Downloads\notes.txt"), "");
+        static AudioFile F(string path) => new(path, 1, Path.GetFileName(path));
+        List<Book> books =
+        [
+            new() { Id = At(@"Books\Dune"), Files = [F(At(@"Books\Dune\01.wav")), F(At(@"Books\Dune\02.wav"))] },
+            new() { Id = At(@"Loose\Piranesi.wav"), Files = [F(At(@"Loose\Piranesi.wav"))] },
+            new() { Id = At(@"Loose\Gone.wav"), Files = [F(At(@"Loose\Gone.wav"))], Missing = true },
+        ];
+        return (books, [At("Books")]);
+    }
+
+    [Theory]
+    [InlineData(@"Books\Dune\02.wav", OpenStep.Play)]       // a file of a book the library has
+    [InlineData(@"books\dune\02.WAV", OpenStep.Play)]       // written in other letters
+    [InlineData(@"Books\Dune", OpenStep.Play)]              // the book's folder
+    [InlineData(@"Loose\Piranesi.wav", OpenStep.Play)]      // a dropped file
+    [InlineData(@"Books\Emma\01.wav", OpenStep.Scan)]       // in a library folder, not yet scanned
+    [InlineData(@"Books\Emma", OpenStep.Scan)]
+    [InlineData(@"Loose\Gone.wav", OpenStep.Scan)]          // the drive is back, so a scan finds the book again
+    [InlineData(@"Downloads\Circe.m4b", OpenStep.Add)]      // an audio file outside the library
+    [InlineData(@"Downloads", OpenStep.Refuse)]             // a folder outside the library
+    [InlineData(@"Books\Dune\cover.jpg", OpenStep.Refuse)]  // not audio
+    [InlineData(@"Downloads\notes.txt", OpenStep.Refuse)]
+    [InlineData(@"Downloads\nope.mp3", OpenStep.Refuse)]    // not there
+    [InlineData(@"Downloads\a|b.mp3", OpenStep.Refuse)]     // no file can have this name
+    [InlineData("Downloads\\\"Circe\".m4b", OpenStep.Refuse)]
+    public void EachPathPlaysABookNeedsAScanIsAddedOrIsRefused(string path, OpenStep step)
+    {
+        var (books, roots) = Library();
+        Assert.Equal(step, OpenedPaths.Decide(At(path), books, roots));
+    }
+
+    [Fact]
+    public void AFileOnALongPathIsReadAndAddedLikeAnyOther()
+    {
+        var (books, roots) = Library();
+        var path = Path.Combine([_dir, "Downloads", .. Enumerable.Repeat("A folder name of some length", 10), "01.wav"]);
+        Assert.True(path.Length >= 300, $"the path is {path.Length} characters");
+        AppSession.WriteTone(path, 1, 440);
+
+        Assert.Equal([path], OpenedPaths.Parse([path], _dir));
+        Assert.Equal(OpenStep.Add, OpenedPaths.Decide(path, books, roots));
+    }
+}

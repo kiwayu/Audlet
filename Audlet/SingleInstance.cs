@@ -1,54 +1,105 @@
+using System.Diagnostics;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Audlet;
 
-// One running copy per data folder, so two copies never save the library over each other. A second launch asks the
-// running copy to show its window and exits. Copies with different data folders (AUDLET_DATA_DIR) run side by side.
+// One running copy per data folder, so two copies never save the library over each other. A second launch hands the
+// files it was asked to open to the running copy, which shows its window and opens them, and exits. Copies with different
+// data folders (AUDLET_DATA_DIR) run side by side.
 public sealed class SingleInstance : IDisposable
 {
+    private const int MostBytes = 1 << 20;   // a command line holds at most 32767 characters
     private readonly Mutex _mutex;
-    private readonly EventWaitHandle _show;
-    private RegisteredWaitHandle? _waiting;
+    private readonly string _pipe;
+    private readonly CancellationTokenSource _stop = new();
 
-    private SingleInstance(Mutex mutex, EventWaitHandle show) { _mutex = mutex; _show = show; }
+    private SingleInstance(Mutex mutex, string pipe) { _mutex = mutex; _pipe = pipe; }
 
     public static string Name(string dataFolder) =>
         @"Local\Audlet-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             Path.GetFullPath(dataFolder).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())))[..32];
 
-    // The claim on the data folder, or null once the running copy has been asked to show itself. A copy that is quitting,
-    // as when Restore starts the app again, lets go within the wait, and this one then carries on in its place.
-    public static SingleInstance? Claim(string dataFolder, TimeSpan wait)
+    // Pipe names are not kept apart per Windows session as Local\ names are.
+    private static string PipeName(string name) => name[@"Local\".Length..] + "-" + Process.GetCurrentProcess().SessionId;
+
+    // The claim on the data folder, or null once the running copy has taken the paths. A copy that is quitting, as when
+    // Restore starts the app again, takes nothing and lets go within the wait, and this one then carries on in its place.
+    public static SingleInstance? Claim(string dataFolder, TimeSpan wait, IReadOnlyList<string> paths)
     {
         var name = Name(dataFolder);
+        var pipe = PipeName(name);
         var mutex = new Mutex(false, name);
-        var show = new EventWaitHandle(false, EventResetMode.AutoReset, name + "-show");
-        if (Acquire(mutex, TimeSpan.Zero)) return new SingleInstance(mutex, show);
+        if (Acquire(mutex)) return new SingleInstance(mutex, pipe);
         AllowSetForegroundWindow(-1);   // this launch came from the user, so the running copy may come to the front
-        show.Set();
-        if (Acquire(mutex, wait)) { show.Reset(); return new SingleInstance(mutex, show); }
-        mutex.Dispose(); show.Dispose();
+        var until = DateTime.UtcNow + wait;
+        do
+        {
+            if (Handed(pipe, paths)) { mutex.Dispose(); return null; }
+            Thread.Sleep(50);
+            if (Acquire(mutex)) return new SingleInstance(mutex, pipe);
+        } while (DateTime.UtcNow < until);
+        mutex.Dispose();
         return null;
     }
 
-    private static bool Acquire(Mutex mutex, TimeSpan wait)
+    private static bool Acquire(Mutex mutex)
     {
-        try { return mutex.WaitOne(wait); }
+        try { return mutex.WaitOne(0); }
         catch (AbandonedMutexException) { return true; }   // the last copy ended without letting go
     }
 
-    // Runs on a pool thread each time another launch asks.
-    public void OnShowRequested(Action show) =>
-        _waiting = ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => show(), null, Timeout.Infinite, executeOnlyOnce: false);
+    // True once the running copy answers that it took the paths. It listens only once its window is up, so a launch
+    // during its start keeps asking.
+    private static bool Handed(string pipe, IReadOnlyList<string> paths)
+    {
+        try
+        {
+            using var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+            client.Connect(100);
+            var body = Encoding.UTF8.GetBytes(string.Join('\n', paths));
+            client.Write(BitConverter.GetBytes(body.Length));
+            client.Write(body);
+            return client.ReadByte() == 1;
+        }
+        catch (Exception e) when (e is TimeoutException or IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    // From now on, each launch's paths go to open on a pool thread, one launch at a time. Open says whether it took them.
+    public void OnOpenRequested(Func<string[], bool> open) => _ = Task.Run(() => Listen(open));
+
+    private async Task Listen(Func<string[], bool> open)
+    {
+        while (true)
+        {
+            // Throws when another program holds the name; listening ends, and launches wait out their claim instead.
+            await using var server = new NamedPipeServerStream(_pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            try { await server.WaitForConnectionAsync(_stop.Token); }
+            catch (OperationCanceledException) { return; }
+            try
+            {
+                using var slow = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                slow.CancelAfter(TimeSpan.FromSeconds(5));   // a launch that connects and says nothing does not hold up the next
+                var length = new byte[4];
+                await server.ReadExactlyAsync(length, slow.Token);
+                var body = new byte[Math.Clamp(BitConverter.ToInt32(length), 0, MostBytes)];
+                await server.ReadExactlyAsync(body, slow.Token);
+                if (open(Encoding.UTF8.GetString(body).Split('\n', StringSplitOptions.RemoveEmptyEntries)))
+                    await server.WriteAsync(new byte[] { 1 }, _stop.Token);
+            }
+            catch (OperationCanceledException) { }
+            catch (IOException) { }   // the launch gave up or ended halfway
+        }
+    }
 
     // Called on the thread that claimed, which owns the mutex.
     public void Dispose()
     {
-        _waiting?.Unregister(null);
+        _stop.Cancel();
         _mutex.ReleaseMutex();
-        _mutex.Dispose(); _show.Dispose();
+        _mutex.Dispose();
     }
 
     [DllImport("user32.dll")]
