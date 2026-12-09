@@ -7,7 +7,7 @@ using Audlet.Views;
 
 namespace Audlet.Tests;
 
-// What the Statistics page says in words: its panels' headings and the months as a person writes them.
+// What the Statistics page says in words: its panels' headings, the months as a person writes them, the top author.
 public class StatisticsViewTests
 {
     private static void InCulture(string name, Action action)
@@ -38,6 +38,22 @@ public class StatisticsViewTests
             Assert.True(books.TranslatePoint(default, view).Y < Text("Dune").TranslatePoint(default, view).Y);
         });
         InCulture("fr-FR", () => Assert.Equal("janv. 2020", new StatisticsViewModel(app.Main).Months[^1].Month));
+        return Task.CompletedTask;
+    });
+
+    // Listening with no author in the tags of any book listened to has no most listened author to name; that is not "nobody yet".
+    [Fact]
+    public void TheTopAuthorTileSaysUnknownWhenTheBooksListenedToNameNoAuthor() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        Assert.Equal("nobody yet", new StatisticsViewModel(app.Main).TopAuthor);
+
+        app.Store.Stats.Months.Add(new MonthStats { Month = "2026-12", ListenedSec = 600 });
+        app.Store.Library.Books.Add(new Book { Id = app.Folder("Untagged"), Title = "Untagged", ListenedSec = 600 });
+        Assert.Equal("unknown", new StatisticsViewModel(app.Main).TopAuthor);
+
+        app.Store.Library.Books.Add(new Book { Id = app.Folder("Emma"), Title = "Emma", Author = "Jane Austen", ListenedSec = 60 });
+        Assert.Equal("Jane Austen", new StatisticsViewModel(app.Main).TopAuthor);
         return Task.CompletedTask;
     });
 }

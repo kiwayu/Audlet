@@ -34,7 +34,8 @@ public sealed class StatisticsViewModel : ObservableObject
         BooksFinished = summary.BooksFinished;
         Streak = summary.StreakDays;
         AveragePerDay = Hours(summary.AveragePerListeningDaySec);
-        TopAuthor = summary.TopAuthor.Length > 0 ? summary.TopAuthor : "nobody yet";
+        // Listening to books whose tags name no author has a most listened author, just not one Audlet knows.
+        TopAuthor = summary.TopAuthor.Length > 0 ? summary.TopAuthor : Books.Count > 0 || months.Any(m => m.ListenedSec > 0) ? "unknown" : "nobody yet";
         foreach (var d in summary.LastDays)
             Days.Add(new MonthRow(DateTime.ParseExact(d.Day, StatsSummary.DayFormat, CultureInfo.InvariantCulture).ToString("ddd d MMM"), Hours(d.ListenedSec), d.Fraction));
     }
