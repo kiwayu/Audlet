@@ -100,15 +100,22 @@
             </Border>
         </Grid>
 
-        <!-- Update banner -->
-        <Border Style="{StaticResource GlassPanel}" Padding="16,8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,56,0,0"
-                Visibility="{Binding Update, Converter={StaticResource NotNull}}">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock VerticalAlignment="Center" Margin="0,0,12,0"><Run Text="Audlet " /><Run Text="{Binding Update.Version, Mode=OneWay}" /><Run Text=" is available." /></TextBlock>
-                <Button Style="{StaticResource PillButton}" Content="{Binding UpdateLabel}" Command="{Binding OpenUpdateCommand}" Margin="0,0,6,0" />
-                <Button Style="{StaticResource GlassButton}" Content="Later" Command="{Binding DismissUpdateCommand}" />
-            </StackPanel>
-        </Border>
+        <!-- Update banner: as the toast, in the title bar over the content column, where it covers no panel, and centred in
+             what the caption buttons leave of it. Its columns are the sidebar's and the splitter's; its buttons, as small as
+             Now Playing's tools, take clicks there where the rest of the title bar drags the window. -->
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Width, ElementName=SidebarCol}" /><ColumnDefinition Width="6" /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <Border Grid.Column="2" Style="{StaticResource GlassPanel}" Padding="16,3" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,184,0" WindowChrome.IsHitTestVisibleInChrome="True"
+                    Visibility="{Binding Update, Converter={StaticResource NotNull}}">
+                <Border.Effect><DropShadowEffect BlurRadius="20" Direction="270" Opacity="0.25" ShadowDepth="6" /></Border.Effect>
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource GlassButton}"><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="10,3" /></Style></StackPanel.Resources>
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,12,0"><Run Text="Audlet " /><Run Text="{Binding Update.Version, Mode=OneWay}" /><Run Text=" is available." /></TextBlock>
+                    <Button Content="{Binding UpdateLabel}" Command="{Binding OpenUpdateCommand}" MinWidth="72" Margin="0,0,6,0" />
+                    <Button Content="Later" Command="{Binding DismissUpdateCommand}" />
+                </StackPanel>
+            </Border>
+        </Grid>
         <!-- Wake prompt after the sleep timer faded the book out -->
         <Grid Visibility="{Binding Controller.DozePromptVisible, Converter={StaticResource Vis}}" KeyboardNavigation.TabNavigation="Cycle">
             <!-- The prompt centres below the title bar over the content column; these columns are the sidebar's and the splitter's. -->
