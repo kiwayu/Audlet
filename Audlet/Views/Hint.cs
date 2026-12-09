@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace Audlet.Views;
 
-// A grey hint inside an empty text box, drawn by its template in Controls.xaml.
+// A grey hint inside an empty text box, or a combo box with nothing chosen, drawn by their templates in Controls.xaml.
 public static class Hint
 {
     public static readonly DependencyProperty TextProperty = DependencyProperty.RegisterAttached("Text", typeof(string), typeof(Hint));

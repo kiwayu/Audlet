@@ -169,6 +169,8 @@
                                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
                                                           ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
                                                           IsHitTestVisible="False" TextElement.Foreground="{TemplateBinding Foreground}" />
+                                        <!-- v:Hint.Text, where the choice goes, while there is none. -->
+                                        <TextBlock x:Name="Hint" Visibility="Collapsed" IsHitTestVisible="False" Text="{Binding (v:Hint.Text), RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource GlassMutedBrush}" />
                                     </Grid>
                                     <Grid Grid.Column="1" Margin="8,0,10,0">
                                         <TextBlock x:Name="ChevronIcon" Margin="0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource ComboBoxDropDownGlyphForeground}"
@@ -226,6 +228,7 @@
                             </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="HasItems" Value="False"><Setter TargetName="DropDownBorder" Property="MinHeight" Value="32" /></Trigger>
+                        <Trigger Property="SelectedItem" Value="{x:Null}"><Setter TargetName="Hint" Property="Visibility" Value="Visible" /></Trigger>
                         <Trigger SourceName="PART_Popup" Property="Popup.AllowsTransparency" Value="False"><Setter TargetName="DropDownBorder" Property="CornerRadius" Value="0" /></Trigger>
                         <Trigger Property="IsGrouping" Value="True"><Setter Property="ScrollViewer.CanContentScroll" Value="False" /></Trigger>
                         <Trigger Property="IsEditable" Value="True">

@@ -40,4 +40,24 @@ public class HintTests
         Assert.False(Shows(view, "Search"));
         return Task.CompletedTask;
     });
+
+    // The boxes of the Characters pop-up and the bookmark note say what goes in them, as the search box does.
+    [Fact]
+    public void TheCharacterBoxesAndTheBookmarkNoteSayWhatGoesInThem() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var vm = new CharactersViewModel(app.Main);
+        var characters = WithControls(new CharactersView { DataContext = vm });
+        AppThread.Layout(characters, 400, 500);
+        Assert.True(Shows(characters, "Name") && Shows(characters, "Description") && Shows(characters, "Book to import from"));
+        vm.Name = "Paul";
+        AppThread.Layout(characters, 400, 500);
+        Assert.False(Shows(characters, "Name"));
+
+        var nowPlaying = WithControls(new NowPlayingView { DataContext = new NowPlayingViewModel(app.Main) });
+        AppThread.Layout(nowPlaying, 1100, 720);
+        ScreenReaderNameTests.Tab(nowPlaying, "Bookmarks");
+        Assert.True(Shows(nowPlaying, "Bookmark note"));
+        return Task.CompletedTask;
+    });
 }
