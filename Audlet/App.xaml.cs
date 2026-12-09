@@ -68,6 +68,7 @@ public partial class App : Application
         // At sign-in no window comes up over the desktop: Audlet waits in the tray, or minimised when closing quits.
         if (launch.Startup) window.ShowQuietly(toTray: store.Settings.CloseToTray); else window.Show();
         _instance.OnOpenRequested(HandedOver);
+        _ = new TaskbarJumpList(_vm);
         if (store.Settings.LastBookId is { } id && store.Library.Books.FirstOrDefault(b => b.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } last)
         {
             _controller.LoadBook(last, play: false);

@@ -152,10 +152,12 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     // A launch, this copy's own or a later one handed over to it. Windows' start at sign-in does nothing more, while
-    // Audlet runs or as it starts; any other launch opens its paths. True when the window should come to the front.
+    // Audlet runs or as it starts. Play or pause acts on the loaded book where the window is, even hidden in the tray.
+    // Any other launch opens its paths. True when the window should come to the front.
     public bool Take(Launch launch)
     {
         if (launch.Startup) return false;
+        if (launch.PlayPause && Controller.CurrentBook is not null) { Controller.TogglePlay(); return false; }
         _ = OpenAsync(launch.Paths);
         return true;
     }
