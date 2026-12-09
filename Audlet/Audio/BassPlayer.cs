@@ -18,9 +18,14 @@ public sealed class BassPlayer : IAudioPlayer
     private double _volume = 1.0;
     private SyncProcedure? _endSync;   // kept alive for the native callback
     private readonly SynchronizationContext? _ctx = SynchronizationContext.Current;
+    private readonly LoudnessLeveller _leveller = new();   // one for every file, so the gain carries over within a book
+    private readonly DSPProcedure _levelDsp;                // kept alive for the native callback
+    private volatile bool _levelOn, _levelReset;            // read on BASS's mixing thread
+    private int _channels, _rate;
 
     public event Action? Ended;
     public bool Mono { get; set; }
+    public bool LevelLoudness { get => _levelOn; set => _levelOn = value; }
     public bool IsOpen => _handle != 0;
 
     private static int _users;   // BASS is initialised once per process and freed when the last player goes
@@ -33,6 +38,7 @@ public sealed class BassPlayer : IAudioPlayer
         foreach (var plugin in new[] { "bassflac.dll", "bassopus.dll", "basswv.dll" })
             Bass.PluginLoad(Path.Combine(AppContext.BaseDirectory, plugin));
         Bass.Configure(Configuration.UpdatePeriod, 50);
+        _levelDsp = LevelDsp;
     }
 
     public bool Open(string path)
@@ -51,8 +57,22 @@ public sealed class BassPlayer : IAudioPlayer
             _eq[i] = Bass.ChannelSetFX(_handle, EffectType.PeakEQ, 0);
             ApplyEq(i);
         }
+        if (Bass.ChannelGetInfo(_handle, out var info))
+        {
+            (_channels, _rate) = (info.Channels, info.Frequency);
+            Bass.ChannelSetDSP(_handle, _levelDsp, IntPtr.Zero, -1);   // after the equalizer, before the volume and boost
+        }
         ApplySpeed(); ApplyPitch(); ApplyVolume(); ApplyBalance();
         return true;
+    }
+
+    public void ResetLevelling() => _levelReset = true;
+
+    // BASS calls this on its own thread, a buffer at a time; the switch, the boost and a reset reach it through fields.
+    private unsafe void LevelDsp(int handle, int channel, IntPtr buffer, int length, IntPtr user)
+    {
+        if (_levelReset) { _levelReset = false; _leveller.Reset(); }
+        _leveller.Process(new Span<float>((void*)buffer, length / sizeof(float)), _channels, _rate, Volatile.Read(ref _boostDb), _levelOn);
     }
 
     // BASS opens files with Windows calls that stop at 260 characters unless the path asks to go past them.
@@ -104,7 +124,7 @@ public sealed class BassPlayer : IAudioPlayer
     private void ApplyVolume()
     {
         // BASS accepts volume above 1.0 for amplification. 12 dB is x3.98.
-        // Shortcut: boost clips at full scale, add a limiter DSP if it audibly distorts
+        // Shortcut: with loudness levelling off, boost clips at full scale; levelling's limiter keeps boosted peaks under it
         if (_handle != 0) Bass.ChannelSetAttribute(_handle, ChannelAttribute.Volume, _volume * Math.Pow(10, _boostDb / 20.0));
     }
     private void ApplyEq(int band)

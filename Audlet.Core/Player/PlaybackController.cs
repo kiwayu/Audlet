@@ -65,6 +65,7 @@ public sealed partial class PlaybackController : ObservableObject
         }
         _player.Pause();
         IsPlaying = false;
+        if (book != CurrentBook) _player.ResetLevelling();   // a book's level is its own, and all its files share it
         CurrentBook = book;
         _timeline = new BookTimeline(book);
         _store.Settings.LastBookId = book.Id;

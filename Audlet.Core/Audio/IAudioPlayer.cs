@@ -5,6 +5,7 @@ public interface IAudioPlayer : IDisposable
 {
     event Action? Ended;
     bool Mono { get; set; }
+    bool LevelLoudness { get; set; }   // evens out quiet and loud passages, learning the level across files until ResetLevelling
     bool IsOpen { get; }
     double PositionSec { get; set; }
     double DurationSec { get; }   // of the open file, as the engine measured it on opening
@@ -18,6 +19,7 @@ public interface IAudioPlayer : IDisposable
     void Play();
     void Pause();
     void SetEq(double[] gainsDb);
+    void ResetLevelling();   // a new book
     int Level();
     HashSet<string> OutputDevices();
 }

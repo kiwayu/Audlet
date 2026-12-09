@@ -8,6 +8,8 @@ internal sealed class FakePlayer : IAudioPlayer
 {
     public event Action? Ended;
     public bool Mono { get; set; }
+    public bool LevelLoudness { get; set; }
+    public int LevellingResets { get; private set; }
     public bool IsOpen { get; private set; }
     public double PositionSec { get; set; }
     public double DurationSec { get; set; }
@@ -22,6 +24,7 @@ internal sealed class FakePlayer : IAudioPlayer
     public void Play() { }
     public void Pause() { }
     public void SetEq(double[] gainsDb) { }
+    public void ResetLevelling() => LevellingResets++;
     public int Level() => 0;
     public HashSet<string> OutputDevices() => [];
     public void Dispose() { }
