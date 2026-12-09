@@ -15,6 +15,7 @@ public sealed partial class MainViewModel : ObservableObject
     public CoverCache Covers { get; }
     public IShell Shell { get; }
     public StartWithWindows? StartWithWindows { get; init; }   // the app's entry in the real registry; none in a test that does not ask for one
+    public Func<string, string?> FinalPath { get; init; } = OpenedPaths.FinalPath;   // Windows' own; a test's answers as slowly as it likes
 
     [ObservableProperty] private Section _section = Section.Library;
     [ObservableProperty] private bool _isScanning;
@@ -166,17 +167,23 @@ public sealed partial class MainViewModel : ObservableObject
     // Paths opened with Audlet, from Explorer's Open with or a command line, each first read by OpenedPaths.Parse. A file of
     // a book the library has opens that book at its saved place; another audio file joins the library as a dropped one
     // does. The first path that leads to a book plays it.
+    private int _opened, _played;   // launches counted on the UI thread, and the last of them that played a book
     public async Task OpenAsync(IReadOnlyList<string> paths)
     {
         if (paths.Count == 0) return;
-        var found = paths.Select(p => OpenedPaths.Look(p, Store.Settings.RootFolders, Store.Settings.LooseFiles, OpenedPaths.FinalPath)).ToList();
+        var opened = ++_opened;
+        List<string> roots = [.. Store.Settings.RootFolders], loose = [.. Store.Settings.LooseFiles];
+        // Away from the window: a share that is offline takes its timeout, 20 s and more, to say a file is not there.
+        var found = await Task.Run(() => paths.Select(p => OpenedPaths.Look(p, roots, loose, FinalPath)).ToList());
         var steps = found.Select(f => OpenedPaths.Decide(f, Store.Library.Books, Store.Settings.RootFolders)).ToList();
         var add = found.Where((_, i) => steps[i] == OpenStep.Add).Select(f => f.Path).ToList();
         if (add.Count > 0) await AddDroppedAsync(add);
         else if (steps.Contains(OpenStep.Scan)) await RescanAsync();
         while (IsScanning) await Task.Delay(50);   // a scan already running when this one was asked for goes round again for it
+        if (opened < _played) return;   // a launch after this one has played its book, so the last opened wins; this one's files are in the library
         var book = found.Select(f => OpenedPaths.BookOf(f.Path, Store.Library.Books)).FirstOrDefault(b => b is { Missing: false });
         if (book is null) { ShowToast("Cannot open " + Path.GetFileName(paths[0])); return; }
+        _played = opened;
         if (Controller.CurrentBook != book) Controller.LoadBook(book, play: true);
         else if (!Controller.IsPlaying) Controller.Play();   // already loaded: it goes on from where it is
         Section = Section.NowPlaying;

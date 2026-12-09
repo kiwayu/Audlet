@@ -55,19 +55,28 @@ public sealed class SingleInstance : IDisposable
     }
 
     // True once the running copy answers that it took the paths. It listens only once its window is up, so a launch
-    // during its start keeps asking.
+    // during its start keeps asking. One that has the paths and gives no answer in 15 s, hung or stuck, is left to them:
+    // sent again, they could open twice.
     private static bool Handed(string pipe, IReadOnlyList<string> paths)
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+            using var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
             client.Connect(100);
-            var body = Encoding.UTF8.GetBytes(string.Join('\n', paths));
-            client.Write(BitConverter.GetBytes(body.Length));
-            client.Write(body);
-            return client.ReadByte() == 1;
+            return Send(client, Encoding.UTF8.GetBytes(string.Join('\n', paths))).GetAwaiter().GetResult();
         }
+        catch (OperationCanceledException) { return true; }
         catch (Exception e) when (e is TimeoutException or IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    // Each step goes on off the thread that waits for it, the UI thread of a launch that is starting, which it would block.
+    private static async Task<bool> Send(NamedPipeClientStream client, byte[] body)
+    {
+        using var answer = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await client.WriteAsync(BitConverter.GetBytes(body.Length), answer.Token).ConfigureAwait(false);
+        await client.WriteAsync(body, answer.Token).ConfigureAwait(false);
+        var reply = new byte[1];
+        return await client.ReadAsync(reply, answer.Token).ConfigureAwait(false) == 1 && reply[0] == 1;
     }
 
     // From now on, each launch's paths go to open on a pool thread, one launch at a time. Open says whether it took them.

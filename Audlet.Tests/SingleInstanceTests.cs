@@ -114,6 +114,25 @@ public class SingleInstanceTests
         releaseFirst.Set(); releaseSecond.Set();
     }
 
+    // A running copy that takes the files and never answers, hung say, holds a launch up for 15 s and no longer. The launch
+    // then ends rather than send them again, as the running copy may yet open them.
+    [Fact]
+    public async Task ALaunchStopsWaitingForARunningCopyThatNeverAnswers()
+    {
+        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero);
+        Assert.NotNull(await first);
+        using var hung = new NamedPipeServerStream(SingleInstance.Name(_data)[@"Local\".Length..] + "-" + Process.GetCurrentProcess().SessionId, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        var connected = hung.WaitForConnectionAsync();
+        var time = Stopwatch.StartNew();
+
+        var (second, releaseSecond) = Hold(_data, TimeSpan.FromSeconds(2), [@"C:\Books\Dune"]);
+
+        Assert.Null(await second.WaitAsync(TimeSpan.FromSeconds(40)));
+        Assert.InRange(time.Elapsed, TimeSpan.FromSeconds(14), TimeSpan.FromSeconds(30));
+        await connected;
+        releaseFirst.Set(); releaseSecond.Set();
+    }
+
     [Fact]
     public async Task CopiesWithDifferentDataFoldersRunSideBySide()
     {

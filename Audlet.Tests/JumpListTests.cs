@@ -129,14 +129,14 @@ public class JumpListTests : IDisposable
         (dune.FileIndex, dune.PositionSec) = (1, 1.5);
 
         Assert.True(main.Take(OpenedPaths.Parse(Split("Audlet.exe " + RecentBooks.Argument(dune)), _dir)));
-        await Task.Delay(100);
+        for (var i = 0; i < 200 && !main.Controller.IsPlaying; i++) await Task.Delay(50);   // the disk is read away from the UI thread
 
         Assert.Same(dune, main.Controller.CurrentBook);
         Assert.Equal((1, 1.5), (main.Controller.FileIndex, main.Controller.PositionSec));
         Assert.True(main.Controller.IsPlaying);
 
         Assert.True(main.Take(OpenedPaths.Parse([RecentBooks.Argument(new Book { Id = Path.Combine(_dir, @"Elsewhere\Gone") })], _dir)));
-        await Task.Delay(100);
+        for (var i = 0; i < 200 && main.Toast != "Cannot open Gone"; i++) await Task.Delay(50);
         Assert.Equal("Cannot open Gone", main.Toast);
         Assert.Same(dune, main.Controller.CurrentBook);
     });

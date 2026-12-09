@@ -22,13 +22,57 @@ public class OpenWithTests : IDisposable
         return path;
     }
 
-    private MainViewModel Main()
+    private MainViewModel Main(Func<string, string?>? finalPath = null)
     {
         var store = new AppStore(Path.Combine(_dir, "data")) { DebounceMs = Timeout.Infinite };
         store.Load();
         store.Settings.RootFolders.Add(Path.Combine(_dir, "Books"));
-        return new MainViewModel(store, new PlaybackController(new FakePlayer(), store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new FakeShell());
+        return new MainViewModel(store, new PlaybackController(new FakePlayer(), store, UiTimer.Every), new CoverCache(Path.Combine(_dir, "covers"), new WpfCoverCodec()), new FakeShell())
+            { FinalPath = finalPath ?? OpenedPaths.FinalPath };
     }
+
+    private static async Task Until(Func<bool> done)
+    {
+        for (var time = System.Diagnostics.Stopwatch.StartNew(); !done() && time.Elapsed < TimeSpan.FromSeconds(20);) await Task.Delay(50);
+    }
+
+    // A file on a share that is slow to answer, or offline, is read away from the window, which goes on answering.
+    [Fact]
+    public void TheWindowGoesOnWhileTheDiskIsSlowToAnswer() => RescanTests.OnUiThread(async () =>
+    {
+        var circe = Tone(@"Downloads\Circe.wav");
+        using var disk = new ManualResetEventSlim();
+        var main = Main(p => { disk.Wait(TimeSpan.FromSeconds(10)); return OpenedPaths.FinalPath(p); });
+        var time = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.True(main.Take(OpenedPaths.Parse([circe], _dir)));
+
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(2), $"the window waited {time.Elapsed} for the disk");
+        disk.Set();
+        await Until(() => main.Controller.CurrentBook is not null);
+        Assert.Equal(circe, main.Controller.CurrentBook?.Id);
+    });
+
+    // Two files opened one after the other: the last plays, even when the disk answers for the first one later, and both
+    // join the library.
+    [Fact]
+    public void TheLastFileOpenedPlaysAndTheOthersStillJoinTheLibrary() => RescanTests.OnUiThread(async () =>
+    {
+        var circe = Tone(@"Downloads\Circe.wav");
+        var emma = Tone(@"Elsewhere\Emma.wav");
+        using var slow = new ManualResetEventSlim();
+        var main = Main(p => { if (p == circe) slow.Wait(TimeSpan.FromSeconds(10)); return OpenedPaths.FinalPath(p); });
+
+        main.Take(OpenedPaths.Parse([circe], _dir));
+        main.Take(OpenedPaths.Parse([emma], _dir));
+        await Until(() => main.Controller.CurrentBook is not null);
+        slow.Set();
+        await Until(() => main.Store.Settings.LooseFiles.Count == 2 && !main.IsScanning);
+        await Task.Delay(200);
+
+        Assert.Equal(emma, main.Controller.CurrentBook?.Id);
+        Assert.Equal([circe, emma], main.Store.Settings.LooseFiles.Order());
+    });
 
     [Fact]
     public void AFileOfABookInTheLibraryPlaysThatBookFromItsSavedPlace() => RescanTests.OnUiThread(async () =>
