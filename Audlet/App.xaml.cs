@@ -38,7 +38,15 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, a) => { ErrorLog.WriteAndSave(AppPaths.Root, "task", a.Exception, SaveOnUiThread(), _errors); a.SetObserved(); };
         // Close to tray is on by default, so a second launch from the Start menu is common; it shows this copy instead.
         // A file opened with Audlet from Explorer comes as an argument, and a second launch hands it to this copy.
-        _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10), launch.Args);
+        try { _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10), launch.Args); }
+        catch (UnauthorizedAccessException)
+        {
+            // A copy run as administrator takes no files from one that is not, which may not even reach it. At sign-in nothing shows.
+            if (!launch.Startup) MessageBox.Show("Audlet is already running as administrator, so it cannot open anything from here. Close it and start Audlet again, or start this one as administrator too.",
+                "Audlet", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
         if (_instance is null) { Shutdown(); return; }
         var missing = NativeLibraries.Missing();
         if (missing.Count > 0)

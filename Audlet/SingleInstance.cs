@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using Audlet.Data;
 
@@ -28,8 +30,23 @@ public sealed class SingleInstance : IDisposable
     // Pipe names are not kept apart per Windows session as Local\ names are.
     private static string PipeName(string name) => name[@"Local\".Length..] + "-" + Process.GetCurrentProcess().SessionId;
 
+    // This user, elevated or not. .NET's CurrentUserOnly goes by the token's default owner instead, which in a copy run as
+    // administrator is the Administrators group, so such a copy could neither hand files over nor take them.
+    private static readonly SecurityIdentifier Me = WindowsIdentity.GetCurrent().User!;
+
+    // The pipe is owned by this user, which the copy sending files checks, and open to this user alone. A copy that is
+    // elevated opens it to elevated copies only, so a copy that is not, or a program it starts, cannot send it files.
+    public static PipeSecurity Security(SecurityIdentifier user, bool elevated)
+    {
+        var security = new PipeSecurity();
+        security.SetOwner(user);
+        security.AddAccessRule(new PipeAccessRule(elevated ? new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) : user, PipeAccessRights.FullControl, AccessControlType.Allow));
+        return security;
+    }
+
     // The claim on the data folder, or null once the running copy has taken the paths. A copy that is quitting, as when
     // Restore starts the app again, takes nothing and lets go within the wait, and this one then carries on in its place.
+    // Throws UnauthorizedAccessException when a copy run as administrator holds the claim and this one is not elevated.
     public static SingleInstance? Claim(string dataFolder, TimeSpan wait, IReadOnlyList<string> paths)
     {
         var name = Name(dataFolder);
@@ -61,8 +78,9 @@ public sealed class SingleInstance : IDisposable
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+            using var client = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
             client.Connect(100);
+            if (client.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) != Me) return false;   // another user's pipe of this name is sent nothing
             return Send(client, Encoding.UTF8.GetBytes(string.Join('\n', paths))).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) { return true; }
@@ -89,7 +107,8 @@ public sealed class SingleInstance : IDisposable
             try
             {
                 // Throws while another program holds the name.
-                await using var server = new NamedPipeServerStream(_pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await using var server = NamedPipeServerStreamAcl.Create(_pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0,
+                    Security(Me, new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)));
                 try { await server.WaitForConnectionAsync(_stop.Token); }
                 catch (OperationCanceledException) { return; }
                 try

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace Audlet.Tests;
 
@@ -131,6 +133,50 @@ public class SingleInstanceTests
         Assert.InRange(time.Elapsed, TimeSpan.FromSeconds(14), TimeSpan.FromSeconds(30));
         await connected;
         releaseFirst.Set(); releaseSecond.Set();
+    }
+
+    // The pipe is this user's own, as a copy run as administrator is this user too: one started from Run as administrator
+    // or an elevated file manager hands over as any other. No other user may send files to it, and while the copy that
+    // listens is elevated, no copy that is not may either.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePipeIsThisUsersOwnAndOpenToNoOtherUser(bool elevated)
+    {
+        var me = WindowsIdentity.GetCurrent().User!;
+
+        var security = SingleInstance.Security(me, elevated);
+
+        Assert.Equal(me, security.GetOwner(typeof(SecurityIdentifier)));
+        var rule = Assert.Single(security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>());
+        Assert.Equal(AccessControlType.Allow, rule.AccessControlType);
+        Assert.Equal(elevated ? new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) : me, rule.IdentityReference);
+    }
+
+    // The pipe an elevated copy listens on, made here by this test that is not elevated, as is any copy started from Explorer.
+    [Fact]
+    public void ACopyThatIsNotElevatedCannotSendFilesToOneThatIs()
+    {
+        var name = "Audlet-test-" + Guid.NewGuid().ToString("N");
+        using var server = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0,
+            SingleInstance.Security(WindowsIdentity.GetCurrent().User!, elevated: true));
+        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut);
+
+        Assert.Throws<UnauthorizedAccessException>(() => client.Connect(1000));
+    }
+
+    // A copy run as administrator holds the claim, which a copy that is not may not open: the launch learns that at once,
+    // as an error the app tells the listener of, and does not wait or crash.
+    [Fact]
+    public void AClaimThisCopyMayNotOpenIsRefusedAtOnce()
+    {
+        var onlySystem = new MutexSecurity();
+        onlySystem.AddAccessRule(new MutexAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), MutexRights.FullControl, AccessControlType.Allow));
+        using var elevated = MutexAcl.Create(false, SingleInstance.Name(_data), out _, onlySystem);
+        var time = Stopwatch.StartNew();
+
+        Assert.Throws<UnauthorizedAccessException>(() => SingleInstance.Claim(_data, TimeSpan.FromSeconds(10), [@"C:\Books\Dune"]));
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(2), $"the launch waited {time.Elapsed}");
     }
 
     [Fact]
