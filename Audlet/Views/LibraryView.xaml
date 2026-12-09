@@ -15,6 +15,7 @@
         <c:SortName x:Key="SortName" />
         <c:GroupName x:Key="GroupName" />
         <c:BoolToVisibility x:Key="Vis" />
+        <c:BoolToVisibility x:Key="NotVis" Invert="True" />
         <c:CardName x:Key="CardName" />
         <!-- GlassFocusInset with the card's corners: its stroke runs 2 px inside the card's 16 px rounding, so 14 px. -->
         <Style x:Key="CardFocus">
@@ -29,6 +30,15 @@
         <Style x:Key="CardLine" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource GlassMutedBrush}" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Height" Value="16" />
             <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+        </Style>
+        <!-- A row of the list view, as a row of Now Playing's lists, faded as a card is when its book is missing. -->
+        <Style x:Key="Row" TargetType="Border">
+            <Setter Property="Padding" Value="12,8" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Margin" Value="0,2" /><Setter Property="Background" Value="Transparent" />
+            <Setter Property="Focusable" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocusInset}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource GlassHoverBrush}" /></Trigger>
+                <DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Opacity" Value="0.45" /></DataTrigger>
+            </Style.Triggers>
         </Style>
         <!-- One menu for every card: it reads the book from the card it opens on. -->
         <ContextMenu x:Key="CardMenu">
@@ -79,11 +89,14 @@
                     <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Converter={StaticResource GroupName}}" /></Style>
                 </ComboBox.ItemContainerStyle>
             </ComboBox>
+            <ToggleButton Style="{StaticResource GlassButton}" IsChecked="{Binding ListView}" AutomationProperties.Name="List view" ToolTip="List view" Width="38" Height="38" Padding="0" Margin="0,0,12,0"
+                          FontFamily="Segoe MDL2 Assets" FontSize="16" Content="&#xE8FD;" />
             <Button Style="{StaticResource GlassButton}" Content="New folder..." Command="{Binding NewFolderCommand}" Margin="0,0,8,0" Height="38" Padding="12,7,12,9" />
             <Button Style="{StaticResource GlassButton}" Content="Rescan" Command="{Binding RescanCommand}" Height="38" Padding="12,7,12,9" />
         </v:HeaderPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" Visibility="{Binding EmptyText, Converter={StaticResource NotNull}}" Foreground="{DynamicResource GlassMutedBrush}" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ListView, Converter={StaticResource NotVis}}">
             <!-- The cards and headings are one Tab stop; the arrow keys move between them. -->
             <v:ItemList ItemsSource="{Binding Entries}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -126,5 +139,55 @@
                 </ItemsControl.Resources>
             </v:ItemList>
         </ScrollViewer>
+        <!-- The list view: a row for each book, in a glass panel as the Bookmarks page's rows are, left out while there are none. -->
+        <Border>
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions><Condition Binding="{Binding ListView}" Value="True" /><Condition Binding="{Binding EmptyText}" Value="{x:Null}" /></MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <!-- The rows and headings are one Tab stop, walked with Up and Down. -->
+                <v:ItemList ItemsSource="{Binding Entries}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:CardPanel Rows="True" Upcoming="Cards_Upcoming" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.Resources>
+                        <DataTemplate DataType="{x:Type m:Book}">
+                            <v:ListEntry Style="{StaticResource Row}" MouseLeftButtonUp="Card_Click" KeyDown="Card_KeyDown" Invoked="Card_Invoked" ContextMenu="{StaticResource CardMenu}"
+                                         AutomationProperties.Name="{Binding Converter={StaticResource CardName}}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <!-- The cover; the title over the author, narrator, progress and length, each in a column as wide on every row. -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="128" /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="20" /><RowDefinition Height="20" /></Grid.RowDefinitions>
+                                    <Border Grid.RowSpan="2" Width="40" Height="40" HorizontalAlignment="Left" CornerRadius="4" Background="{DynamicResource GlassBorderBrush}">
+                                        <Border.Clip><RectangleGeometry Rect="0,0,40,40" RadiusX="4" RadiusY="4" /></Border.Clip>
+                                        <Image Source="{Binding CoverPath, Converter={StaticResource Cover}}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Grid.ColumnSpan="4" AutomationProperties.AutomationId="CardTitle" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Title}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Author}" Style="{StaticResource CardLine}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Narrator, StringFormat=Narrated by {0}}" Style="{StaticResource CardLine}" Visibility="{Binding Narrator, Converter={StaticResource NotNull}}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                                    <DockPanel Grid.Row="1" Grid.Column="3" Margin="0,0,16,0">
+                                        <TextBlock DockPanel.Dock="Right" Width="36" TextAlignment="Right" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" VerticalAlignment="Center" Visibility="{Binding BookPositionSec, Converter={StaticResource Started}}">
+                                            <TextBlock.Text><MultiBinding Converter="{StaticResource PercentText}" Mode="OneWay"><Binding Path="BookPositionSec" /><Binding Path="TotalDurationSec" /></MultiBinding></TextBlock.Text>
+                                        </TextBlock>
+                                        <ProgressBar Height="4" Maximum="100" BorderThickness="0" Background="{DynamicResource GlassBorderBrush}" Foreground="{DynamicResource AccentFillBrush}" VerticalAlignment="Center">
+                                            <ProgressBar.Style><Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}"><Style.Triggers><DataTrigger Binding="{Binding BookPositionSec}" Value="0"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers></Style></ProgressBar.Style>
+                                            <ProgressBar.Value><MultiBinding Converter="{StaticResource Percent}" Mode="OneWay"><Binding Path="BookPositionSec" /><Binding Path="TotalDurationSec" /></MultiBinding></ProgressBar.Value>
+                                        </ProgressBar>
+                                    </DockPanel>
+                                    <TextBlock Grid.Row="1" Grid.Column="4" TextAlignment="Right" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" VerticalAlignment="Center" Text="{Binding TotalDurationSec, Converter={StaticResource Time}}" />
+                                </Grid>
+                            </v:ListEntry>
+                        </DataTemplate>
+                    </ItemsControl.Resources>
+                </v:ItemList>
+            </ScrollViewer>
+        </Border>
+        </Grid>
     </DockPanel>
 </UserControl>

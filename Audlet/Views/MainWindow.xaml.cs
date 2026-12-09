@@ -127,7 +127,7 @@ public partial class MainWindow : Window
         var kept = focusByKeyboard && mods == ModifierKeys.None && focused switch
         {
             ListBoxItem or ListBox or ComboBox => key is Key.Up or Key.Down,
-            CheckBox or RadioButton => key == Key.Space,
+            ToggleButton => key == Key.Space,   // a check box, radio button or toggle
             Slider { Name: "Seek" } => false,   // its arrows seek by the rewind step as shortcuts; its own step is 0.1 s
             Slider { Orientation: Orientation.Vertical } => key is Key.Up or Key.Down,
             Slider or GridSplitter => key is Key.Left or Key.Right,   // both splitters here resize columns; a row splitter would keep Up and Down instead

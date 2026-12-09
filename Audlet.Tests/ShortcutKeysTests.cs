@@ -107,6 +107,14 @@ public class ShortcutKeysTests
 
     private static object Card() => new Border { DataContext = new Book { Id = "card" } };
 
+    // Space flips a toggle, such as the library's list view, as it ticks a check box, rather than playing.
+    [Fact]
+    public void AToggleTheKeyboardReachedKeepsSpace()
+    {
+        Assert.Null(Shortcut(new Settings(), Key.Space, ModifierKeys.None, () => new ToggleButton()));
+        Assert.Equal("PlayPause", Shortcut(new Settings(), Key.Space, ModifierKeys.None, () => new ToggleButton(), byKeyboard: false));
+    }
+
     // A library card the keyboard reached opens on Enter or Space and moves to its neighbours with the arrows.
     [Theory]
     [InlineData(Key.Space)]

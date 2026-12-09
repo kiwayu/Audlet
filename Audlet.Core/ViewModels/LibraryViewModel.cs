@@ -22,6 +22,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private SortMode _sort;
     [ObservableProperty] private GroupMode _groupBy;
+    [ObservableProperty] private bool _listView;   // rows rather than cards
 
     // The one line an empty list shows instead of a blank page; null while it lists books.
     public string? EmptyText => Books.Count > 0 ? null
@@ -33,6 +34,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         _main = main; _section = section;
         _sort = main.Store.Settings.SortMode;
         _groupBy = main.Store.Settings.GroupBy;
+        _listView = main.Store.Settings.ListView;
         main.LibraryChanged += Refresh;
         Refresh();
     }
@@ -43,6 +45,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     partial void OnSearchChanged(string value) => Refresh();
     partial void OnSortChanged(SortMode value) { _main.Store.Settings.SortMode = value; _main.Store.SaveSoon(); Refresh(); }
     partial void OnGroupByChanged(GroupMode value) { _main.Store.Settings.GroupBy = value; _main.Store.SaveSoon(); Refresh(); }
+    partial void OnListViewChanged(bool value) { _main.Store.Settings.ListView = value; _main.Store.SaveSoon(); }
 
     public void Refresh()
     {

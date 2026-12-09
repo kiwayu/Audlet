@@ -89,7 +89,7 @@ public class NarratorViewTests
         app.Store.Library.Books.AddRange(books);
         var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) { Sort = SortMode.Title } };
         AppThread.Layout(view, 1100, 700);
-        var scroller = AppThread.Descendants(view).OfType<ScrollViewer>().Single(s => s.VerticalScrollBarVisibility == ScrollBarVisibility.Auto);
+        var scroller = AppThread.Descendants(view).OfType<ScrollViewer>().First(s => s.VerticalScrollBarVisibility == ScrollBarVisibility.Auto);   // the cards', before the list view's
         scroller.ScrollToVerticalOffset(scroller.ScrollableHeight);
         AppThread.Layout(view, 1100, 700);
 

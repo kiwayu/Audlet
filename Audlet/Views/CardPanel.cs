@@ -10,9 +10,12 @@ namespace Audlet.Views;
 
 // Lays out equal-width cards as WrapPanel does, but creates only the cards in and near the visible part of the
 // ScrollViewer around the list, so a large library costs about as much as a screenful of books. A group's heading
-// takes the width of the list, on a row of its own.
+// takes the width of the list, on a row of its own, and so does every item of a list of rows.
 public sealed class CardPanel : VirtualizingPanel
 {
+    // Every item a row of its own, as in a list, rather than cards side by side.
+    public bool Rows { get; set; }
+
     private readonly CardRows _rows = new();
     private readonly Dictionary<Type, double> _newHeight = [];   // a new card's or heading's height: each kind has one layout (see their templates)
     private ScrollViewer? _scroller;
@@ -67,7 +70,7 @@ public sealed class CardPanel : VirtualizingPanel
         return new Size(columns * _slot, _rows.Total);
     }
 
-    private static bool Spans(object item) => item is GroupHeading;
+    private bool Spans(object item) => Rows || item is GroupHeading;
 
     // The item an arrow key moves to from an item: a row up or down, or along its row; null at an edge.
     public int? Step(int item, Key key) => key switch
