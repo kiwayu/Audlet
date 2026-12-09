@@ -16,6 +16,7 @@ public static class Keybindings
         ("SpeedDown", "Speed down"),
         ("Bookmark", "Add a bookmark"),
         ("Lock", "Lock / unlock the buttons"),
+        ("MiniPlayer", "Mini player / full window"),
     ];
 
     // Shortcuts that reach the app while another window has focus. Each must hold Ctrl, Alt or Win.
@@ -50,6 +51,7 @@ public static class Keybindings
         ["BigRewind"] = "Shift+Left", ["BigForward"] = "Shift+Right",
         ["PrevChapter"] = "Ctrl+Left", ["NextChapter"] = "Ctrl+Right",
         ["SpeedUp"] = "Up", ["SpeedDown"] = "Down", ["Bookmark"] = "B", ["Lock"] = "Ctrl+L",
+        ["MiniPlayer"] = "Ctrl+M",
     };
 
     // Tab and Shift+Tab move keyboard focus, so a shortcut must never take them.

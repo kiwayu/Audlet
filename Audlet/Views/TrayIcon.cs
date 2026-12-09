@@ -13,6 +13,7 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _playItem;
 
     public event Action? ShowRequested;
+    public event Action? MiniPlayerRequested;
     public event Action? ExitRequested;
 
     public TrayIcon(PlaybackController controller)
@@ -25,6 +26,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new ToolStripMenuItem("Forward", null, (o, a) => _controller.Jump(_controller.Settings.SmallRewindSec)));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Open Audlet", null, (o, a) => ShowRequested?.Invoke()));
+        menu.Items.Add(new ToolStripMenuItem("Mini player", null, (o, a) => MiniPlayerRequested?.Invoke()));
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (o, a) => ExitRequested?.Invoke()));
 
         _icon = new NotifyIcon

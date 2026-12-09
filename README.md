@@ -19,6 +19,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 - Bookmarks with notes, playback history to undo an accidental jump, listening statistics, a character list per book
 - Windows media overlay and media keys, plus global hotkeys that work while another app has focus
 - Closing the window keeps playing from the tray, with play, rewind, and forward in the tray menu
+- A mini player in place of the window: the cover, title and progress with rewind, play and forward in a small window that stays on top of other windows and drags anywhere. Open it with the button beside Minimize, Mini player in the tray menu, or Ctrl + M; its corner button, the taskbar button, the tray icon or Ctrl + M bring the window back as it was, and closing it does too, or goes to the tray when closing goes there. It keeps its place, and comes back on screen when that screen is gone or rescaled
 - Start with Windows, ticked in Settings: at sign-in Audlet waits in the tray, or minimised when closing quits, and plays nothing until asked. The box shows what Windows will do, so an entry turned off in Task Manager or in Settings > Apps > Startup shows as off, and ticking it turns it back on. Uninstalling removes the entry
 - Hover the taskbar button for rewind, play or pause, and forward, with book progress shown on the button
 - Right-click the taskbar button, or Audlet pinned to the taskbar, for Play or pause and the five books played last, each opening where you left off, whether Audlet is open, in the tray or closed. Windows leaves the books out while showing recently opened items is turned off in its settings
@@ -73,6 +74,7 @@ Every in-app shortcut can be changed under Settings > Keyboard. The defaults:
 | Up / Down | Speed up / down by 0.05 |
 | B | Add a bookmark |
 | Ctrl + L | Lock / unlock the buttons |
+| Ctrl + M | Mini player / back to the full window |
 | Esc | Back to the library |
 | Ctrl + Alt + Space | Play / pause from anywhere |
 | Ctrl + Alt + Left / Right | Small rewind / forward from anywhere |

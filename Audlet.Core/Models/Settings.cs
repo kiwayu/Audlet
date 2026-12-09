@@ -54,6 +54,8 @@ public sealed class Settings
     public double WindowWidth { get; set; } = 1200;
     public double WindowHeight { get; set; } = 760;
     public bool WindowMaximized { get; set; }
+    public int? MiniPlayerLeft { get; set; }   // the mini player's top-left in device pixels; none until it has been shown
+    public int? MiniPlayerTop { get; set; }
 
     // A copy with lists of its own, to be written out while the UI thread goes on changing these.
     public Settings Copy()

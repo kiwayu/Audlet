@@ -8,7 +8,7 @@ namespace Audlet.Tests.E2E;
 public class PlayerTests
 {
     // An app that fails to start is closed, so no test leaves one running.
-    private static AppSession OpenDune(object[]? bookmarks = null, int fileIndex = 0)
+    internal static AppSession OpenDune(object[]? bookmarks = null, int fileIndex = 0)
     {
         var app = new AppSession();
         try

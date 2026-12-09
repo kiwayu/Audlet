@@ -47,7 +47,9 @@ public partial class MainWindow : Window
         _ = new TaskbarButtons(this, Vm.Controller);
         _tray = new TrayIcon(Vm.Controller);
         _tray.ShowRequested += Restore;
+        _tray.MiniPlayerRequested += () => Vm.MiniPlayer = true;
         _tray.ExitRequested += ForceClose;
+        Vm.PropertyChanged += (o, a) => { if (a.PropertyName == nameof(MainViewModel.MiniPlayer)) ShowMiniPlayer(Vm.MiniPlayer); };
         Vm.PropertyChanged += (o, a) => { if (a.PropertyName is nameof(MainViewModel.Section) or nameof(MainViewModel.FirstRun)) ShowSection(); };
         Vm.Controller.PropertyChanged += (o, a) => { if (a.PropertyName == nameof(Player.PlaybackController.CurrentBook)) UpdatePlayerBar(); };
         ShowSection();
@@ -63,6 +65,7 @@ public partial class MainWindow : Window
             Hide();
             return;
         }
+        if (_mini is { } mini) { _mini = null; mini.Close(); }   // quitting from the mini player, which keeps its place
         _tray?.Dispose();
         _hotkeys?.Dispose();
         // Minimised, it keeps the state and the place it comes back to, as when it started minimised at sign-in and never opened.
@@ -110,6 +113,7 @@ public partial class MainWindow : Window
             case "SpeedDown": c.AdjustSpeed(-0.05); break;
             case "Bookmark": c.AddBookmark(""); break;
             case "Lock": c.Locked = !c.Locked; break;
+            case "MiniPlayer": vm.MiniPlayer = !vm.MiniPlayer; break;
             default: return false;
         }
         return true;
@@ -196,12 +200,48 @@ public partial class MainWindow : Window
 
     public void Restore()
     {
+        if (Vm.MiniPlayer) { Vm.MiniPlayer = false; return; }   // the mini player closes and comes back here
         Show();
         if (WindowState == WindowState.Minimized) WindowState = _shownState;
         Activate();
     }
 
     private WindowState _shownState = WindowState.Normal;   // what it was before it was minimised
+
+    // The mini player shows in place of this window, which waits minimised with its taskbar button, thumbnail buttons and
+    // Alt+Tab entry, or stays in the tray when it was there. Back, the mini player closes and this window is as it was.
+    private MiniPlayerWindow? _mini;
+    private void ShowMiniPlayer(bool on)
+    {
+        if (on == (_mini is not null)) return;
+        if (on)
+        {
+            _mini = new MiniPlayerWindow { DataContext = Vm };
+            _mini.Closed += MiniPlayer_Closed;
+            _mini.Show();
+            // Minimised as WindowState would do it, that activates the window under this one and takes the focus from the mini player.
+            if (IsVisible) ShowWindow(new WindowInteropHelper(this).Handle, ShowMinNoActive);
+            return;
+        }
+        var mini = _mini!;
+        _mini = null;
+        mini.Close();
+        Restore();
+    }
+
+    // Closed with its close button or Alt+F4: back to this window, or to the tray where closing leads there. It plays on.
+    private void MiniPlayer_Closed(object? sender, EventArgs e)
+    {
+        if (sender != _mini) return;   // closed on the way back, or on quitting
+        _mini = null;
+        Vm.MiniPlayer = false;
+        if (Vm.Store.Settings.CloseToTray) Hide(); else Restore();
+    }
+
+    private void MiniPlayer_Click(object s, RoutedEventArgs e) => Vm.MiniPlayer = true;
+
+    private const int ShowMinNoActive = 7;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
 
     // A start at sign-in. Set up as on showing but not shown, so only the tray icon appears; or minimised on the taskbar
     // when closing quits. Either way the window takes no focus.
@@ -247,6 +287,7 @@ public partial class MainWindow : Window
         base.OnStateChanged(e);
         ShowState(MaximizeButton, WindowState);
         if (WindowState != WindowState.Minimized) _shownState = WindowState;
+        if (WindowState != WindowState.Minimized && Vm.MiniPlayer) Vm.MiniPlayer = false;   // brought back from the taskbar or Alt+Tab
     }
 
     // Glyph and tooltip, and through the tooltip the screen reader name, change together; static so a test needs no window.

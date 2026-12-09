@@ -273,9 +273,9 @@ public class ShortcutKeysTests
         Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetDirectionalNavigation(list));
     }
 
-    // A key pressed on an element, as the keyboard sends it there.
-    internal static void Press(UIElement on, Key key) =>
-        on.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, new NoSource(), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+    // A key pressed on an element, as the keyboard sends it there; the window sees it first as PreviewKeyDown.
+    internal static void Press(UIElement on, Key key, RoutedEvent? routed = null) =>
+        on.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, new NoSource(), 0, key) { RoutedEvent = routed ?? Keyboard.KeyDownEvent });
 
     private sealed class NoSource : PresentationSource
     {

@@ -24,6 +24,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private UpdateInfo? _update;
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(OpenUpdateCommand))] private bool _updateBusy;
     [ObservableProperty] private string _updateLabel = "Download";
+    [ObservableProperty] private bool _miniPlayer;   // the small window on top of the others shows in place of the main one
 
     public event Action? LibraryChanged;
     public event Action<bool>? HotkeysToggled;

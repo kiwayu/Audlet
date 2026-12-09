@@ -62,6 +62,18 @@ public class ModelsJsonTests
         Assert.False(new Settings().LevelLoudness);
     }
 
+    // The mini player's place came later: a settings file written before it reads as it was with no place, and a file
+    // written before the mini player has shown holds none.
+    [Fact]
+    public void SettingsWrittenBeforeTheMiniPlayerReadAsTheyWereWithoutItsPlace()
+    {
+        var old = JsonSerializer.Deserialize<Settings>("""{ "windowLeft": 10, "windowTop": 20, "windowMaximized": true, "closeToTray": false }""", Json.Options)!;
+        Assert.Equal((10.0, 20.0, true, false, (int?)null, (int?)null), (old.WindowLeft, old.WindowTop, old.WindowMaximized, old.CloseToTray, old.MiniPlayerLeft, old.MiniPlayerTop));
+        Assert.DoesNotContain("miniPlayerLeft", JsonSerializer.Serialize(new Settings(), Json.Options));
+        var placed = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(new Settings { MiniPlayerLeft = -1500, MiniPlayerTop = 900 }, Json.Options), Json.Options)!;
+        Assert.Equal((-1500, 900), (placed.MiniPlayerLeft, placed.MiniPlayerTop));
+    }
+
     // Book JSON has no version: a field a version does not know is skipped, and an empty one is not written. A book
     // without a narrator is written as it was before there was one, and older files read as books without one.
     [Fact]
