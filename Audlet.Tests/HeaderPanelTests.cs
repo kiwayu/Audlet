@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Audlet.ViewModels;
 using Audlet.Views;
 
 namespace Audlet.Tests;
@@ -31,6 +32,30 @@ public class HeaderPanelTests
         Assert.Equal([0.0, 47, 97, 147], [At(heading).Y, At(controls[0]).Y, At(controls[1]).Y, At(controls[2]).Y]);
         Assert.Equal(At(controls[2]).Y, At(controls[3]).Y);
         Assert.Equal(250 - 60, At(controls[3]).X);
+        return Task.CompletedTask;
+    });
+
+    // In the window as it first opens, 1200 px wide with a 220 px sidebar, the content column is 926 px: every shelf's
+    // heading, whole, and its controls share one line there, so no shelf's books start lower than another's.
+    [Theory]
+    [InlineData(Section.Library)]
+    [InlineData(Section.Started)]
+    [InlineData(Section.New)]
+    [InlineData(Section.Finished)]
+    [InlineData(Section.Queue)]
+    [InlineData(Section.RecentlyAdded)]
+    [InlineData(Section.NearlyDone)]
+    [InlineData(Section.Paused)]
+    public void EveryShelfKeepsItsHeadingAndControlsOnOneLineInTheFirstWindow(Section section) => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, section) };
+        AppThread.Layout(view, 926, 700);
+
+        var panel = AppThread.Descendants(view).OfType<HeaderPanel>().Single();
+        var heading = (TextBlock)panel.Children[0];
+        Assert.Equal(panel.Children.Cast<FrameworkElement>().Max(c => c.ActualHeight), panel.ActualHeight);   // one line, as tall as its tallest
+        Assert.True(heading.ActualWidth >= heading.DesiredSize.Width, $"{heading.Text} cut to {heading.ActualWidth} of {heading.DesiredSize.Width}");
         return Task.CompletedTask;
     });
 }
