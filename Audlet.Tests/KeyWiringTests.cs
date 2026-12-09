@@ -58,7 +58,7 @@ public class KeyWiringTests
         Assert.Equal(2, app.Main.Controller.PositionSec, 1);
 
         ScreenReaderNameTests.Tab(view, "Bookmarks");
-        ShortcutKeysTests.Press(Entry(view, mark), Key.Enter);
+        ShortcutKeysTests.Press(Entry(view, vm.Bookmarks.Single(r => r.Bookmark == mark)), Key.Enter);
         Assert.Equal(5, app.Main.Controller.PositionSec, 1);
 
         ScreenReaderNameTests.Tab(view, "History");

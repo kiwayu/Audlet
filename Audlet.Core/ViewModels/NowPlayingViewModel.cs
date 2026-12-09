@@ -20,7 +20,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     public Settings Settings => Main.Store.Settings;
     public ObservableCollection<ChapterRow> Chapters { get; } = [];
     public ObservableCollection<TickMark> Ticks { get; } = [];
-    public ObservableCollection<Bookmark> Bookmarks { get; } = [];
+    public ObservableCollection<BookmarkRow> Bookmarks { get; } = [];
     public ObservableCollection<HistoryEntry> History { get; } = [];
     public int[] SleepChoices => Models.Settings.SleepChoices;
     public double[] SpeedChoices { get; } = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];   // two full rows of four
@@ -149,7 +149,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     {
         Bookmarks.Clear(); History.Clear();
         if (Controller.CurrentBook is not { } b) return;
-        foreach (var x in b.Bookmarks) Bookmarks.Add(x);
+        foreach (var x in b.Bookmarks) Bookmarks.Add(new BookmarkRow(b, x));
         foreach (var x in b.History) History.Add(x);
     }
 

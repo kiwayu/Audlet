@@ -82,15 +82,16 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <v:ItemList ItemsSource="{Binding Bookmarks}" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained" Owner="{x:Reference BookmarksTab}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type m:Bookmark}">
+                                    <DataTemplate DataType="{x:Type vm:BookmarkRow}">
                                         <v:ListEntry Style="{StaticResource Row}">
-                                            <AutomationProperties.Name><MultiBinding StringFormat="{}{0} {1}"><Binding Path="Note" /><Binding Path="PositionSec" Converter="{StaticResource Time}" /></MultiBinding></AutomationProperties.Name>
+                                            <AutomationProperties.Name><MultiBinding StringFormat="{}{0} {1}"><Binding Path="Bookmark.Note" /><Binding Path="Bookmark.PositionSec" Converter="{StaticResource Time}" /></MultiBinding></AutomationProperties.Name>
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark" Focusable="False"
-                                                        Command="{Binding DataContext.DeleteBookmarkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                        Command="{Binding DataContext.DeleteBookmarkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Bookmark}" />
+                                                <!-- The row of the Bookmarks page, without the book: where, then the note. -->
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding Note}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Foreground="{DynamicResource GlassMutedBrush}" FontSize="12"><Run Text="{Binding PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /><Run Text=" - file " /><Run Text="{Binding FileIndex, Mode=OneWay}" /></TextBlock>
+                                                    <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis"><Run Text="{Binding Place, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding Bookmark.PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /></TextBlock>
+                                                    <TextBlock Text="{Binding Bookmark.Note}" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </DockPanel>
                                         </v:ListEntry>

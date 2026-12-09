@@ -67,7 +67,7 @@ public partial class NowPlayingView : UserControl
         if (!ListEntry.ActsOn(e.Key, Keyboard.Modifiers, e.IsRepeat)) return;
         var row = ((FrameworkElement)s).DataContext;
         if (e.Key == Key.Enter) Jump(row);
-        else if (e.Key == Key.Delete && row is Bookmark b) Vm.DeleteBookmarkCommand.Execute(b);   // as its ✕ does
+        else if (e.Key == Key.Delete && row is BookmarkRow b) Vm.DeleteBookmarkCommand.Execute(b.Bookmark);   // as its ✕ does
         else return;
         e.Handled = true;
     }
@@ -78,7 +78,7 @@ public partial class NowPlayingView : UserControl
         switch (row)
         {
             case ChapterRow r: Vm.JumpToChapterCommand.Execute(r); break;
-            case Bookmark b: Vm.JumpToBookmarkCommand.Execute(b); break;
+            case BookmarkRow b: Vm.JumpToBookmarkCommand.Execute(b.Bookmark); break;
             case HistoryEntry h: Vm.UndoToCommand.Execute(h); break;
         }
     }

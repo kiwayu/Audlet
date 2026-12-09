@@ -140,7 +140,7 @@ public class ScreenReaderNameTests
         Assert.Equal(2, app.Main.Controller.PositionSec, 1);
 
         Tab(view, "Bookmarks");
-        var row = Entry(view, mark);
+        var row = Entry(view, vm.Bookmarks.Single(r => r.Bookmark == mark));
         Assert.Equal((AutomationControlType.ListItem, "Rocky 0:05"), (row.GetAutomationControlType(), row.GetName()));
         AssertInAList(view, row);
         ((IInvokeProvider)row.GetPattern(PatternInterface.Invoke)).Invoke();

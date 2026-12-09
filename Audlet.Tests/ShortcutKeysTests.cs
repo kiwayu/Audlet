@@ -205,13 +205,14 @@ public class ShortcutKeysTests
         var book = new Book { Id = app.Folder("Now"), Title = "Now", Files = [new AudioFile(app.Folder("Now.wav"), 20, "01")], Bookmarks = [gom, worm] };
         app.Store.Library.Books.Add(book);
         app.Main.Controller.LoadBook(book, play: false);
-        var view = new NowPlayingView { DataContext = new NowPlayingViewModel(app.Main) };
+        var vm = new NowPlayingViewModel(app.Main);
+        var view = new NowPlayingView { DataContext = vm };
         AppThread.Layout(view, 1100, 720);
         ScreenReaderNameTests.Tab(view, "Bookmarks");
 
-        AssertBookmarkRow(view, gom);
+        AssertBookmarkRow(view, vm.Bookmarks.Single(r => r.Bookmark == gom));
         var toast = app.Main.Toast;
-        Press(Row(view, worm), Key.Delete);
+        Press(Row(view, vm.Bookmarks.Single(r => r.Bookmark == worm)), Key.Delete);
         Assert.Equal(new[] { gom }, book.Bookmarks);
         Assert.Equal(toast, app.Main.Toast);   // no toast of its own, as the button shows none
         return Task.CompletedTask;

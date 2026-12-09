@@ -18,9 +18,10 @@
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Padding="0" MinWidth="32" MinHeight="32" Content="&#x2715;" AutomationProperties.Name="Delete bookmark" Focusable="False"
                                             Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    <!-- The row of Now Playing's Bookmarks tab, with the book: where, then the note. -->
                                     <StackPanel>
-                                        <TextBlock FontWeight="SemiBold"><Run Text="{Binding Book.Title, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding Bookmark.PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /></TextBlock>
-                                        <TextBlock Text="{Binding Bookmark.Note}" Foreground="{DynamicResource GlassMutedBrush}" />
+                                        <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis"><Run Text="{Binding Book.Title, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding Place, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding Bookmark.PositionSec, Mode=OneWay, Converter={StaticResource Time}}" /></TextBlock>
+                                        <TextBlock Text="{Binding Bookmark.Note}" Foreground="{DynamicResource GlassMutedBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DockPanel>
                             </v:ListEntry>
