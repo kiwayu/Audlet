@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using Audlet.Data;
 
 namespace Audlet;
 
@@ -14,9 +15,11 @@ public sealed class SingleInstance : IDisposable
     private const int MostBytes = 1 << 20;   // a command line holds at most 32767 characters
     private readonly Mutex _mutex;
     private readonly string _pipe;
+    private readonly string _dataFolder;
     private readonly CancellationTokenSource _stop = new();
+    private readonly HashSet<string> _errors = [];
 
-    private SingleInstance(Mutex mutex, string pipe) { _mutex = mutex; _pipe = pipe; }
+    private SingleInstance(Mutex mutex, string pipe, string dataFolder) { _mutex = mutex; _pipe = pipe; _dataFolder = dataFolder; }
 
     public static string Name(string dataFolder) =>
         @"Local\Audlet-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
@@ -32,14 +35,14 @@ public sealed class SingleInstance : IDisposable
         var name = Name(dataFolder);
         var pipe = PipeName(name);
         var mutex = new Mutex(false, name);
-        if (Acquire(mutex)) return new SingleInstance(mutex, pipe);
+        if (Acquire(mutex)) return new SingleInstance(mutex, pipe, dataFolder);
         AllowSetForegroundWindow(-1);   // this launch came from the user, so the running copy may come to the front
         var until = DateTime.UtcNow + wait;
         do
         {
             if (Handed(pipe, paths)) { mutex.Dispose(); return null; }
             Thread.Sleep(50);
-            if (Acquire(mutex)) return new SingleInstance(mutex, pipe);
+            if (Acquire(mutex)) return new SingleInstance(mutex, pipe, dataFolder);
         } while (DateTime.UtcNow < until);
         mutex.Dispose();
         return null;
@@ -74,23 +77,34 @@ public sealed class SingleInstance : IDisposable
     {
         while (true)
         {
-            // Throws when another program holds the name; listening ends, and launches wait out their claim instead.
-            await using var server = new NamedPipeServerStream(_pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-            try { await server.WaitForConnectionAsync(_stop.Token); }
-            catch (OperationCanceledException) { return; }
             try
             {
-                using var slow = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-                slow.CancelAfter(TimeSpan.FromSeconds(5));   // a launch that connects and says nothing does not hold up the next
-                var length = new byte[4];
-                await server.ReadExactlyAsync(length, slow.Token);
-                var body = new byte[Math.Clamp(BitConverter.ToInt32(length), 0, MostBytes)];
-                await server.ReadExactlyAsync(body, slow.Token);
-                if (open(Encoding.UTF8.GetString(body).Split('\n', StringSplitOptions.RemoveEmptyEntries)))
-                    await server.WriteAsync(new byte[] { 1 }, _stop.Token);
+                // Throws while another program holds the name.
+                await using var server = new NamedPipeServerStream(_pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                try { await server.WaitForConnectionAsync(_stop.Token); }
+                catch (OperationCanceledException) { return; }
+                try
+                {
+                    using var slow = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                    slow.CancelAfter(TimeSpan.FromSeconds(5));   // a launch that connects and says nothing does not hold up the next
+                    var length = new byte[4];
+                    await server.ReadExactlyAsync(length, slow.Token);
+                    var body = new byte[Math.Clamp(BitConverter.ToInt32(length), 0, MostBytes)];
+                    await server.ReadExactlyAsync(body, slow.Token);
+                    if (open(Encoding.UTF8.GetString(body).Split('\n', StringSplitOptions.RemoveEmptyEntries)))
+                        await server.WriteAsync(new byte[] { 1 }, _stop.Token);
+                }
+                catch (OperationCanceledException) { }
+                catch (IOException) { }   // the launch gave up or ended halfway
             }
-            catch (OperationCanceledException) { }
-            catch (IOException) { }   // the launch gave up or ended halfway
+            catch (Exception e)
+            {
+                // Nothing ends the listening while the app runs, or every later launch would wait out its claim and open
+                // nothing: the error is logged once and the pipe made again after a pause.
+                ErrorLog.WriteAndSave(_dataFolder, "listen", e, null, _errors);
+                try { await Task.Delay(TimeSpan.FromSeconds(1), _stop.Token); }
+                catch (OperationCanceledException) { return; }
+            }
         }
     }
 

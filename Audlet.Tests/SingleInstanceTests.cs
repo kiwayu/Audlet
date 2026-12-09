@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO.Pipes;
 
 namespace Audlet.Tests;
 
@@ -73,6 +74,44 @@ public class SingleInstanceTests
         foreach (var (claimed, _) in launches) Assert.Null(await claimed);
         Assert.Equal(["C:\\Books\\0.mp3", "C:\\Books\\1.mp3", "C:\\Books\\2.mp3", "C:\\Books\\3.mp3"], handed.Order());
         releaseFirst.Set(); launches.ForEach(l => l.Release.Set());
+    }
+
+    // A launch the running copy fails to open, from a bug say, is written to the error log, and the next is handed over.
+    [Fact]
+    public async Task AnOpenThatFailsIsLoggedAndLaterLaunchesAreStillHandedOver()
+    {
+        var handed = new BlockingCollection<string[]>();
+        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero, open: p => p is ["bad"] ? throw new InvalidCastException("open failed") : handed.TryAdd(p));
+        Assert.NotNull(await first);
+
+        var (bad, releaseBad) = Hold(_data, TimeSpan.FromSeconds(2), ["bad"]);
+        await bad; releaseBad.Set();
+        var (good, releaseGood) = Hold(_data, TimeSpan.FromSeconds(30), [@"C:\Books\Dune"]);
+
+        Assert.Null(await good);
+        Assert.True(handed.TryTake(out var paths, TimeSpan.FromSeconds(10)), "the running copy stopped listening");
+        Assert.Equal([@"C:\Books\Dune"], paths);
+        Assert.Contains("open failed", File.ReadAllText(Path.Combine(_data, "errors.log")));
+        releaseFirst.Set(); releaseGood.Set();
+        Directory.Delete(_data, true);
+    }
+
+    // Another program that holds the pipe's name while the running copy starts to listen delays it; it listens once the name is free.
+    [Fact]
+    public async Task TheRunningCopyListensOnceAPipeOfTheSameNameIsGone()
+    {
+        var squatter = new NamedPipeServerStream(SingleInstance.Name(_data)[@"Local\".Length..] + "-" + Process.GetCurrentProcess().SessionId, PipeDirection.InOut, 1);
+        var handed = new BlockingCollection<string[]>();
+        var (first, releaseFirst) = Hold(_data, TimeSpan.Zero, open: p => handed.TryAdd(p));
+        Assert.NotNull(await first);
+        await Task.Delay(500);
+        squatter.Dispose();
+
+        var (second, releaseSecond) = Hold(_data, TimeSpan.FromSeconds(30), [@"C:\Books\Dune"]);
+
+        Assert.Null(await second);
+        Assert.True(handed.TryTake(out _, TimeSpan.FromSeconds(10)), "the running copy never listened");
+        releaseFirst.Set(); releaseSecond.Set();
     }
 
     [Fact]
