@@ -61,6 +61,8 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource GlassPanel}">
                 <ScrollViewer Style="{StaticResource Panel}">
+                  <StackPanel>
+                    <TextBlock Text="Books" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding Books}" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
@@ -73,6 +75,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                  </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>

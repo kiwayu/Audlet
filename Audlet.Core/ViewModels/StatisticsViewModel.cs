@@ -23,7 +23,10 @@ public sealed class StatisticsViewModel : ObservableObject
     {
         var months = main.Store.Stats.Months.OrderByDescending(m => m.Month).ToList();
         var max = months.Count == 0 ? 1 : Math.Max(1, months.Max(m => m.ListenedSec));
-        foreach (var m in months) Months.Add(new MonthRow(m.Month, Hours(m.ListenedSec), (double)m.ListenedSec / max));
+        // "Jan 2020" as the listener's language writes it; a month the file holds in another form shows as it is.
+        foreach (var m in months)
+            Months.Add(new MonthRow(DateTime.TryParseExact(m.Month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ? month.ToString("MMM yyyy") : m.Month,
+                Hours(m.ListenedSec), (double)m.ListenedSec / max));
         TotalListened = Hours(months.Sum(m => m.ListenedSec));
         foreach (var b in main.Store.Library.Books.Where(b => b.ListenedSec > 0).OrderByDescending(b => b.ListenedSec))
             Books.Add(new BookRow(b.Title, Hours(b.ListenedSec)));
