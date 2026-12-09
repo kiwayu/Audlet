@@ -23,7 +23,7 @@ public sealed class GlobalHotkeys : IDisposable
     public GlobalHotkeys(Window window, PlaybackController controller)
     {
         _controller = controller;
-        _source = (HwndSource)PresentationSource.FromVisual(window)!;
+        _source = HwndSource.FromHwnd(new WindowInteropHelper(window).EnsureHandle());   // also a window that has not been shown, as at sign-in
         _source.AddHook(Hook);
     }
 

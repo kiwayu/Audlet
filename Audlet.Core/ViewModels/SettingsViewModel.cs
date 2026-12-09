@@ -56,6 +56,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool ShowPrevNext { get => S.ShowPrevNextFile; set { S.ShowPrevNextFile = value; Apply(); } }
     public bool AutoRewind { get => S.AutoRewind; set { S.AutoRewind = value; Apply(); } }
     public bool CloseToTray { get => S.CloseToTray; set { S.CloseToTray = value; Apply(); } }
+
+    // Read from the registry, not settings.json, so the box shows what Windows will do at sign-in.
+    public bool StartWithWindows
+    {
+        get => _main.StartWithWindows?.IsOn == true;
+        set
+        {
+            try { if (_main.StartWithWindows is { } entry) entry.IsOn = value; }
+            catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException) { _main.ShowToast("Could not change starting with Windows: " + e.Message); }
+            OnPropertyChanged();   // the box goes back to what the registry holds when the change did not take
+        }
+    }
     public bool CheckForUpdates { get => S.CheckForUpdates; set { S.CheckForUpdates = value; Apply(); } }
     public bool CoverLookup { get => S.AllowCoverLookup; set { S.AllowCoverLookup = value; Apply(); } }
     public string BackupFolderLabel => S.BackupFolder ?? "no second folder";

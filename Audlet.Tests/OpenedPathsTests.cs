@@ -29,7 +29,7 @@ public class OpenedPathsTests : IDisposable
         ];
 
         Assert.Equal([At(@"Downloads\b.mp3"), At(@"Ünïcödé 書\Kapitel 1 – Anfang.mp3"), At(@"With spaces\a b.m4b"), At(@"Books\Dune"), At(@"Books\Emma")],
-            OpenedPaths.Parse(args, _dir));
+            OpenedPaths.Parse(args, _dir).Paths);
     }
 
     [Theory]
@@ -37,13 +37,31 @@ public class OpenedPathsTests : IDisposable
     [InlineData("   ")]
     [InlineData("\"\"")]
     [InlineData("a\0b.mp3")]
-    public void TextThatIsNoPathIsDropped(string arg) => Assert.Empty(OpenedPaths.Parse([arg], _dir));
+    public void TextThatIsNoPathIsDropped(string arg) => Assert.Empty(OpenedPaths.Parse([arg], _dir).Paths);
 
-    [Fact]
-    public void ParsingFullPathsAgainChangesNothing()
+    // What a launch hands the running copy is read there as a command line, with a folder of the running copy's own.
+    [Theory]
+    [InlineData(@"Books\Dune\01.wav", "x.mp3")]
+    [InlineData("--startup")]
+    public void ALaunchHandedOverReadsAsItDidAtTheLaunch(params string[] args)
     {
-        var once = OpenedPaths.Parse([@"Books\Dune\01.wav", "x.mp3"], _dir);
-        Assert.Equal(once, OpenedPaths.Parse(once, @"C:\"));
+        var once = OpenedPaths.Parse(args, _dir);
+        var again = OpenedPaths.Parse(once.Args, @"C:\");
+        Assert.Equal(once.Startup, again.Startup);
+        Assert.Equal(once.Paths, again.Paths);
+    }
+
+    // The start-up entry starts Audlet with --startup. That launch is Windows', not the listener's, so it opens nothing.
+    [Theory]
+    [InlineData("--startup")]
+    [InlineData("--STARTUP")]
+    [InlineData("\"--startup\"")]
+    public void TheStartUpSwitchIsReadAsOne(string arg)
+    {
+        var launch = OpenedPaths.Parse([At(@"Books\Dune"), arg], _dir);
+        Assert.True(launch.Startup);
+        Assert.Empty(launch.Paths);
+        Assert.False(OpenedPaths.Parse([At("--startup")], _dir).Startup);   // a file of that name, given by its path, is a path
     }
 
     // The library: Books holds Dune, scanned, and Emma, copied in since; Loose\Piranesi.wav was dropped onto the window,
@@ -93,7 +111,7 @@ public class OpenedPathsTests : IDisposable
         Assert.True(path.Length >= 300, $"the path is {path.Length} characters");
         AppSession.WriteTone(path, 1, 440);
 
-        Assert.Equal([path], OpenedPaths.Parse([path], _dir));
+        Assert.Equal([path], OpenedPaths.Parse([path], _dir).Paths);
         Assert.Equal(OpenStep.Add, OpenedPaths.Decide(path, books, roots));
     }
 }

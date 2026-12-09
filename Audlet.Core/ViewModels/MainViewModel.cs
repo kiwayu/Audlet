@@ -14,6 +14,7 @@ public sealed partial class MainViewModel : ObservableObject
     public PlaybackController Controller { get; }
     public CoverCache Covers { get; }
     public IShell Shell { get; }
+    public StartWithWindows? StartWithWindows { get; init; }   // the app's entry in the real registry; none in a test that does not ask for one
 
     [ObservableProperty] private Section _section = Section.Library;
     [ObservableProperty] private bool _isScanning;
@@ -148,6 +149,15 @@ public sealed partial class MainViewModel : ObservableObject
         Store.SaveSoon();
         await RescanAsync();
         ShowToast(added == 1 ? "Added 1 item to the library" : "Added " + added + " items to the library");
+    }
+
+    // A launch, this copy's own or a later one handed over to it. Windows' start at sign-in does nothing more, while
+    // Audlet runs or as it starts; any other launch opens its paths. True when the window should come to the front.
+    public bool Take(Launch launch)
+    {
+        if (launch.Startup) return false;
+        _ = OpenAsync(launch.Paths);
+        return true;
     }
 
     // Paths opened with Audlet, from Explorer's Open with or a command line, each first read by OpenedPaths.Parse. A file of

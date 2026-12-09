@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using Audlet.Models;
 using Audlet.ViewModels;
 
@@ -64,9 +65,9 @@ public partial class MainWindow : Window
         }
         _tray?.Dispose();
         _hotkeys?.Dispose();
-        s.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState != WindowState.Minimized) s.WindowMaximized = WindowState == WindowState.Maximized;   // started minimised at sign-in and never opened
         if (WindowState == WindowState.Normal) { s.WindowLeft = Left; s.WindowTop = Top; s.WindowWidth = Width; s.WindowHeight = Height; }
-        s.SidebarWidth = SidebarCol.ActualWidth;
+        if (SidebarCol.ActualWidth > 0) s.SidebarWidth = SidebarCol.ActualWidth;   // none while a window started in the tray has never been shown
     }
 
     private void OnKeyDown(object sender, KeyEventArgs e)
@@ -189,6 +190,19 @@ public partial class MainWindow : Window
         Activate();
     }
 
+    // A start at sign-in. Set up as on showing but not shown, so only the tray icon appears; or minimised on the taskbar
+    // when closing quits. Either way the window takes no focus.
+    public void ShowQuietly(bool toTray)
+    {
+        new WindowInteropHelper(this).EnsureHandle();
+        Loaded -= OnLoaded;
+        OnLoaded(this, new RoutedEventArgs());
+        if (toTray) return;
+        ShowActivated = false;
+        WindowState = WindowState.Minimized;
+        Show();
+    }
+
     public void ForceClose() { _exiting = true; Close(); }
 
     private void Speed_Click(object s, RoutedEventArgs e) { Vm.Controller.CycleSpeed(); e.Handled = true; }
@@ -200,7 +214,9 @@ public partial class MainWindow : Window
     private IInputElement? _beforeDoze;
     private void DozeRewind_IsVisibleChanged(object s, DependencyPropertyChangedEventArgs e)
     {
-        if ((bool)e.NewValue) { _beforeDoze ??= Keyboard.FocusedElement; ((UIElement)s).Focus(); }
+        // Only for a prompt that is up: the button also shows for a moment before the prompt's binding hides it, and focus
+        // taken then would bring a window started minimised at sign-in to the front.
+        if ((bool)e.NewValue && Vm.Controller.DozePromptVisible) { _beforeDoze ??= Keyboard.FocusedElement; ((UIElement)s).Focus(); }
         else if (!Vm.Controller.DozePromptVisible)
         {
             if (_beforeDoze is UIElement { IsVisible: true } back) back.Focus();

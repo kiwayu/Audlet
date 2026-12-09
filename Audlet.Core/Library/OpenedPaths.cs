@@ -4,25 +4,37 @@ namespace Audlet.Library;
 
 public enum OpenStep { Play, Scan, Add, Refuse }
 
-// Paths handed to Audlet to open, by Explorer's Open with or a command line. They are untrusted: each is read as a path,
-// then checked against the disk and the library before anything acts on it.
+// What a launch asks of Audlet. Startup: Windows started it at sign-in, which opens nothing. Paths: files and folders to open.
+public sealed record Launch(bool Startup, List<string> Paths)
+{
+    // Written out again for the copy already running, which reads them with Parse as it would a command line.
+    public string[] Args => Startup ? [OpenedPaths.StartupSwitch] : [.. Paths];
+}
+
+// What Audlet is started with, by Explorer's Open with, the start-up entry or a command line. It is untrusted: a known
+// switch is read as one, anything else as a path, which is then checked against the disk and the library before anything acts on it.
 public static class OpenedPaths
 {
+    public const string StartupSwitch = "--startup";
+
     // Full paths in the order given, without repeats. A relative one is taken from dir, the folder the launch ran in.
-    // Quotes left around a path are dropped, as is text that is no path.
-    public static List<string> Parse(IEnumerable<string> args, string dir)
+    // Quotes left around a path are dropped, as is text that is no path. A start-up launch is Windows', not the
+    // listener's, so it opens nothing it may also have been given.
+    public static Launch Parse(IEnumerable<string> args, string dir)
     {
         var paths = new List<string>();
+        var startup = false;
         foreach (var arg in args)
         {
             var text = arg.Trim().Trim('"');
+            if (text.Equals(StartupSwitch, StringComparison.OrdinalIgnoreCase)) { startup = true; continue; }
             if (text.Length == 0) continue;
             string full;
             try { full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(text, dir)); }
             catch (Exception e) when (e is ArgumentException or NotSupportedException or IOException) { continue; }
             if (!paths.Contains(full, StringComparer.OrdinalIgnoreCase)) paths.Add(full);
         }
-        return paths;
+        return startup ? new Launch(true, []) : new Launch(false, paths);
     }
 
     // A book the library has plays at its saved place. A file or folder in a library folder, or of a book whose files had

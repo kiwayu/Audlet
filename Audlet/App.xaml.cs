@@ -20,6 +20,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var launch = OpenedPaths.Parse(e.Args, Environment.CurrentDirectory);
+        var startup = new StartWithWindows(new UserRegistry(), StartWithWindows.NameFor(Environment.GetEnvironmentVariable("AUDLET_DATA_DIR")), Environment.ProcessPath!);
+        // Windows runs any command an entry holds. Unless this data folder's own entry starts this exe, a start-up launch
+        // quits before it touches the data folder or the running copy.
+        if (launch.Startup && !startup.StartsThis) { Shutdown(); return; }
         DispatcherUnhandledException += (_, a) =>
         {
             var message = ErrorLog.WriteAndSave(AppPaths.Root, "ui", a.Exception, SaveOnUiThread(), _errors);
@@ -33,8 +38,7 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, a) => { ErrorLog.WriteAndSave(AppPaths.Root, "task", a.Exception, SaveOnUiThread(), _errors); a.SetObserved(); };
         // Close to tray is on by default, so a second launch from the Start menu is common; it shows this copy instead.
         // A file opened with Audlet from Explorer comes as an argument, and a second launch hands it to this copy.
-        var paths = OpenedPaths.Parse(e.Args, Environment.CurrentDirectory);
-        _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10), paths);
+        _instance = SingleInstance.Claim(AppPaths.Root, TimeSpan.FromSeconds(10), launch.Args);
         if (_instance is null) { Shutdown(); return; }
         var missing = NativeLibraries.Missing();
         if (missing.Count > 0)
@@ -50,6 +54,7 @@ public partial class App : Application
         store.Load();
         _store = store;
         try { Backup.Daily(AppPaths.Root, DateTime.Today, store.Settings.BackupFolder); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "backup", ex); }
+        try { startup.Heal(); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "startup", ex); }
         UpdateChecker.DeleteDownloads(AppPaths.Root);
         ThemeService.Start(() => store.Settings.Theme);
         var player = new BassPlayer();
@@ -57,10 +62,11 @@ public partial class App : Application
         _ = new MediaControls(_controller);
         var devices = new DeviceWatcher(player, UiTimer.Every);
         devices.DeviceLost += () => { if (store.Settings.PauseOnDeviceLoss) _controller!.PauseForDeviceLoss(); };
-        _vm = new MainViewModel(store, _controller, new CoverCache(AppPaths.Covers, new WpfCoverCodec()), new WpfShell());
+        _vm = new MainViewModel(store, _controller, new CoverCache(AppPaths.Covers, new WpfCoverCodec()), new WpfShell()) { StartWithWindows = startup };
         var window = new MainWindow { DataContext = _vm };
         MainWindow = window;
-        window.Show();
+        // At sign-in no window comes up over the desktop: Audlet waits in the tray, or minimised when closing quits.
+        if (launch.Startup) window.ShowQuietly(toTray: store.Settings.CloseToTray); else window.Show();
         _instance.OnOpenRequested(HandedOver);
         if (store.Settings.LastBookId is { } id && store.Library.Books.FirstOrDefault(b => b.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } last)
         {
@@ -68,7 +74,7 @@ public partial class App : Application
             _vm.Section = Section.NowPlaying;
         }
         if (!_vm.FirstRun) _ = _vm.RescanAsync();
-        _ = _vm.OpenAsync(paths);
+        _vm.Take(launch);
         _ = _vm.CheckForUpdatesAsync();
         _started = true;
     }
@@ -82,8 +88,7 @@ public partial class App : Application
         {
             Dispatcher.Invoke(() =>
             {
-                ((MainWindow)MainWindow).Restore();
-                _ = _vm!.OpenAsync(OpenedPaths.Parse(handed, AppContext.BaseDirectory));
+                if (_vm!.Take(OpenedPaths.Parse(handed, AppContext.BaseDirectory))) ((MainWindow)MainWindow).Restore();
                 taken = true;
             }, System.Windows.Threading.DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(5));
         }

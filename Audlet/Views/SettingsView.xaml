@@ -76,13 +76,14 @@
             <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,16">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="400" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /><RowDefinition Style="{StaticResource Row}" /></Grid.RowDefinitions>
                     <TextBlock Style="{StaticResource Head}" Text="Desktop" Grid.ColumnSpan="2" />
                     <TextBlock x:Name="CoverLookupLabel" Grid.Row="5" Style="{StaticResource Label}" Text="Look up covers and blurbs online (sends the title and author)" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CoverLookupLabel}" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CoverLookup}" />
                     <TextBlock x:Name="CheckForUpdatesLabel" Grid.Row="4" Style="{StaticResource Label}" Text="Check for new versions on startup" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CheckForUpdatesLabel}" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CheckForUpdates}" />
                     <TextBlock x:Name="CloseToTrayLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Close button hides to the tray and keeps playing" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=CloseToTrayLabel}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CloseToTray}" />
                     <TextBlock x:Name="GlobalHotkeysLabel" Grid.Row="2" Style="{StaticResource Label}" Text="Global hotkeys (set them under Keyboard)" TextWrapping="Wrap" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=GlobalHotkeysLabel}" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding GlobalHotkeys}" />
                     <TextBlock x:Name="PauseOnDeviceLossLabel" Grid.Row="3" Style="{StaticResource Label}" Text="Pause when the audio device disappears" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=PauseOnDeviceLossLabel}" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding PauseOnDeviceLoss}" />
+                    <TextBlock x:Name="StartWithWindowsLabel" Grid.Row="6" Style="{StaticResource Label}" Text="Start when you sign in to Windows" /><CheckBox AutomationProperties.Name="{Binding Text, ElementName=StartWithWindowsLabel}" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding StartWithWindows}" />
                 </Grid>
             </Border>
 
