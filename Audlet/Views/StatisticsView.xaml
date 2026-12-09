@@ -26,13 +26,13 @@
         </DataTemplate>
     </UserControl.Resources>
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,16"><Run Text="Statistics - " /><Run Text="{Binding TotalListened, Mode=OneWay}" /></TextBlock>
+        <TextBlock DockPanel.Dock="Top" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,16"><Run Text="Statistics" /><Run Text="{Binding TotalListened, Mode=OneWay, StringFormat='  {0} listened in all'}" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource GlassMutedBrush}" /></TextBlock>
         <!-- Two tiles above each panel, with the panels' 24 px gutter between all of them. -->
         <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="24" /><ColumnDefinition /><ColumnDefinition Width="24" /><ColumnDefinition /><ColumnDefinition Width="24" /><ColumnDefinition /></Grid.ColumnDefinitions>
             <Border Style="{StaticResource GlassPanel}" Padding="16"><StackPanel><TextBlock Text="{Binding BooksFinished}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" /><TextBlock Text="books finished" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" /></StackPanel></Border>
             <Border Grid.Column="2" Style="{StaticResource GlassPanel}" Padding="16"><StackPanel><TextBlock Text="{Binding Streak}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" /><TextBlock Text="day streak" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" /></StackPanel></Border>
-            <Border Grid.Column="4" Style="{StaticResource GlassPanel}" Padding="16"><StackPanel><TextBlock Text="{Binding AveragePerDay}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" /><TextBlock Text="a listening day, last 30 days" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" /></StackPanel></Border>
+            <Border Grid.Column="4" Style="{StaticResource GlassPanel}" Padding="16"><StackPanel><TextBlock Text="{Binding AveragePerDay}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" /><TextBlock Text="per listening day, last 30 days" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" /></StackPanel></Border>
             <Border Grid.Column="6" Style="{StaticResource GlassPanel}" Padding="16"><StackPanel><TextBlock Text="{Binding TopAuthor}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" TextTrimming="CharacterEllipsis" Margin="0,4,0,2" /><TextBlock Text="most listened author" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" /></StackPanel></Border>
         </Grid>
         <Grid>
