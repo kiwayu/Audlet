@@ -17,7 +17,8 @@ public sealed class CardPanel : VirtualizingPanel
     public bool Rows { get; set; }
 
     private readonly CardRows _rows = new();
-    private readonly Dictionary<Type, double> _newHeight = [];   // a new card's or heading's height: each kind has one layout (see their templates)
+    private readonly double[] _newHeight = new double[2];   // a new book's and a new heading's height: each kind has one layout (see their templates)
+    private bool[] _heading = [];   // per item, read again when the items change rather than at every scroll
     private ScrollViewer? _scroller;
     private double _slot;
 
@@ -36,6 +37,7 @@ public sealed class CardPanel : VirtualizingPanel
     {
         if (args.Action is NotifyCollectionChangedAction.Remove or NotifyCollectionChangedAction.Replace or NotifyCollectionChangedAction.Move)
             RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
+        _heading = [];
         InvalidateMeasure();
     }
 
@@ -46,12 +48,12 @@ public sealed class CardPanel : VirtualizingPanel
         var count = items?.Count ?? 0;
         if (_scroller is null && FindScroller() is { } scroller) { _scroller = scroller; scroller.ScrollChanged += OnScroll; }
         if (count == 0) { Clear(0, 0); _rows.Reset([], 1); return default; }
+        if (_heading.Length != count) _heading = Enumerable.Range(0, count).Select(i => items![i] is GroupHeading).ToArray();
         var constraint = new Size(available.Width, double.PositiveInfinity);
         var heights = Heights(count, constraint);
-        if (_slot == 0 && Enumerable.Range(0, count).FirstOrDefault(i => !Spans(items![i]), -1) is >= 0 and var card) _slot = Container(card).DesiredSize.Width;
+        if (_slot == 0 && !Rows && Array.IndexOf(_heading, false) is >= 0 and var card) _slot = Container(card).DesiredSize.Width;
         var columns = _slot == 0 ? 1 : Math.Min(count, CardRows.ColumnsFor(available.Width, _slot));
-        bool spans(int i) => Spans(items![i]);
-        _rows.Reset(heights, columns, spans);
+        _rows.Reset(heights, columns, Spans);
 
         // Half a screen above and below the visible part is created too, so scrolling reveals cards that already exist.
         var viewport = _scroller is { ViewportHeight: > 0 } s ? s.ViewportHeight : Window.GetWindow(this) is { Height: > 0 } w ? w.Height : 1080;
@@ -66,11 +68,11 @@ public sealed class CardPanel : VirtualizingPanel
         }
         Create(start, end, constraint);
         Clear(start, end);
-        _rows.Reset(Heights(count, constraint), columns, spans);   // with the cards just made, and without those just removed
+        _rows.Reset(Heights(count, constraint), columns, Spans);   // with the cards just made, and without those just removed
         return new Size(columns * _slot, _rows.Total);
     }
 
-    private bool Spans(object item) => Rows || item is GroupHeading;
+    private bool Spans(int item) => Rows || _heading[item];
 
     // The item an arrow key moves to from an item: a row up or down, or along its row; null at an edge.
     public int? Step(int item, Key key) => key switch
@@ -87,16 +89,15 @@ public sealed class CardPanel : VirtualizingPanel
     private double[] Heights(int count, Size constraint)
     {
         var heights = new double[count];
-        var items = ItemsControl.GetItemsOwner(this).Items;
         var generator = ItemContainerGenerator;
         for (var c = 0; c < InternalChildren.Count; c++)
             if (generator.IndexFromGeneratorPosition(new GeneratorPosition(c, 0)) is >= 0 and var item) heights[item] = InternalChildren[c].DesiredSize.Height;
         for (var i = 0; i < count; i++)
         {
             if (heights[i] > 0) continue;
-            var kind = items[i].GetType();
-            if (!_newHeight.TryGetValue(kind, out var height)) { Create(i, i + 1, constraint); _newHeight[kind] = height = Container(i).DesiredSize.Height; }
-            heights[i] = height;
+            var kind = _heading[i] ? 1 : 0;
+            if (_newHeight[kind] == 0) { Create(i, i + 1, constraint); _newHeight[kind] = Container(i).DesiredSize.Height; }
+            heights[i] = _newHeight[kind];
         }
         return heights;
     }
@@ -104,13 +105,12 @@ public sealed class CardPanel : VirtualizingPanel
     protected override Size ArrangeOverride(Size finalSize)
     {
         var generator = ItemContainerGenerator;
-        var items = ItemsControl.GetItemsOwner(this).Items;
         for (var i = 0; i < InternalChildren.Count; i++)
         {
             var item = generator.IndexFromGeneratorPosition(new GeneratorPosition(i, 0));
             var row = _rows.Row(item);
             var child = InternalChildren[i];
-            child.Arrange(Spans(items[item]) ? new Rect(0, _rows.Top(row), finalSize.Width, _rows.Height(row))
+            child.Arrange(Spans(item) ? new Rect(0, _rows.Top(row), finalSize.Width, _rows.Height(row))
                 : new Rect(_rows.Column(item) * _slot, _rows.Top(row), child.DesiredSize.Width, _rows.Height(row)));
         }
         return finalSize;
