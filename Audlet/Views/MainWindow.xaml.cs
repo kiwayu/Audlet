@@ -252,10 +252,25 @@ public partial class MainWindow : Window
         Loaded -= OnLoaded;
         OnLoaded(this, new RoutedEventArgs());
         if (toTray) return;
+        _shownState = WindowState;   // a window never shown raises no StateChanged, so maximised from the settings was not noted
         ShowActivated = false;
         WindowState = WindowState.Minimized;
         Show();
+        // Windows brings a window minimised before it was ever shown back at its normal size from the taskbar; told it
+        // was maximised, it brings it back maximised.
+        if (_shownState != WindowState.Maximized) return;
+        var handle = new WindowInteropHelper(this).Handle;
+        var placement = new Placement { Length = System.Runtime.InteropServices.Marshal.SizeOf<Placement>() };
+        GetWindowPlacement(handle, ref placement);
+        (placement.Flags, placement.ShowCommand) = (placement.Flags | RestoreToMaximized, ShowMinNoActive);
+        SetWindowPlacement(handle, ref placement);
     }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Placement { public int Length, Flags, ShowCommand, MinX, MinY, MaxX, MaxY, Left, Top, Right, Bottom; }
+    private const int RestoreToMaximized = 2;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowPlacement(IntPtr hwnd, ref Placement placement);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetWindowPlacement(IntPtr hwnd, ref Placement placement);
 
     public void ForceClose() { _exiting = true; Close(); }
 
