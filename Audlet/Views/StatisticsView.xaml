@@ -10,6 +10,20 @@
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" /><Setter Property="Focusable" Value="True" /><Setter Property="IsTabStop" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}" />
             <Style.Triggers><Trigger Property="ComputedVerticalScrollBarVisibility" Value="Collapsed"><Setter Property="Focusable" Value="False" /></Trigger></Style.Triggers>
         </Style>
+        <!-- A row of the day and month charts: what it counts, its bar and its time. -->
+        <DataTemplate x:Key="BarRow" DataType="{x:Type vm:MonthRow}">
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="90" /><ColumnDefinition Width="*" /><ColumnDefinition Width="64" /></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Month}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" VerticalAlignment="Center" />
+                <Grid Grid.Column="1" x:Name="Track" Height="8" Margin="8,0" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource GlassBorderBrush}" CornerRadius="4" />
+                    <Border Background="{DynamicResource AccentFillBrush}" CornerRadius="4" HorizontalAlignment="Left">
+                        <Border.Width><MultiBinding Converter="{StaticResource FractionOfWidth}" Mode="OneWay"><Binding Path="Fraction" /><Binding ElementName="Track" Path="ActualWidth" /></MultiBinding></Border.Width>
+                    </Border>
+                </Grid>
+                <TextBlock Grid.Column="2" Text="{Binding Listened}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,16"><Run Text="Statistics - " /><Run Text="{Binding TotalListened, Mode=OneWay}" /></TextBlock>
@@ -27,49 +41,20 @@
                 <ScrollViewer Style="{StaticResource Panel}">
                   <StackPanel>
                     <TextBlock Text="Last 14 days" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Days}" Margin="0,0,0,16" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource BarRow}" Margin="0,0,0,16" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                 <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Month" /><Binding Path="Listened" /></MultiBinding>
                             </Setter.Value></Setter></Style>
                         </ItemsControl.ItemContainerStyle>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="90" /><ColumnDefinition Width="*" /><ColumnDefinition Width="64" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Month}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" VerticalAlignment="Center" />
-                                    <Grid Grid.Column="1" x:Name="DayTrack" Height="8" Margin="8,0" VerticalAlignment="Center">
-                                        <Border Background="{DynamicResource GlassBorderBrush}" CornerRadius="4" />
-                                        <Border Background="{DynamicResource AccentFillBrush}" CornerRadius="4" HorizontalAlignment="Left">
-                                            <Border.Width><MultiBinding Converter="{StaticResource FractionOfWidth}" Mode="OneWay"><Binding Path="Fraction" /><Binding ElementName="DayTrack" Path="ActualWidth" /></MultiBinding></Border.Width>
-                                        </Border>
-                                    </Grid>
-                                    <TextBlock Grid.Column="2" Text="{Binding Listened}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Text="Months" FontWeight="SemiBold" Foreground="{DynamicResource GlassTextBrush}" Margin="0,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Months}" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Months}" ItemTemplate="{StaticResource BarRow}" Focusable="False">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name"><Setter.Value>
                                 <MultiBinding StringFormat="{}{0} {1}"><Binding Path="Month" /><Binding Path="Listened" /></MultiBinding>
                             </Setter.Value></Setter></Style>
                         </ItemsControl.ItemContainerStyle>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:MonthRow}">
-                                <Grid Margin="0,4">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="70" /><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Month}" />
-                                    <Border x:Name="Track" Grid.Column="1" Height="10" CornerRadius="5" Background="{DynamicResource GlassBorderBrush}" Margin="8,0">
-                                        <Border CornerRadius="5" Background="{DynamicResource AccentFillBrush}" HorizontalAlignment="Left">
-                                            <Border.Width><MultiBinding Converter="{StaticResource FractionOfWidth}" Mode="OneWay"><Binding Path="Fraction" /><Binding ElementName="Track" Path="ActualWidth" /></MultiBinding></Border.Width>
-                                        </Border>
-                                    </Border>
-                                    <TextBlock Grid.Column="2" Text="{Binding Listened}" HorizontalAlignment="Right" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
                     </ItemsControl>
                   </StackPanel>
                 </ScrollViewer>
