@@ -41,12 +41,12 @@ public sealed class PercentText : IMultiValueConverter
     public object[] ConvertBack(object v, Type[] t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
-// What a library card shows, in words, for a screen reader: "Dune, Frank Herbert, Started 50%", and "missing" when the
-// card is faded because the book's files are gone.
+// What a library card shows, in words, for a screen reader: "Dune, Frank Herbert, narrated by Scott Brick, Started 50%",
+// and "missing" when the card is faded because the book's files are gone.
 public sealed class CardName : IValueConverter
 {
     public object Convert(object v, Type t, object p, CultureInfo c) => v is not Book b ? "" :
-        string.Join(", ", new[] { b.Title, b.Author, b.BookPositionSec > 0 ? $"{b.State} {PercentText.Of(b.BookPositionSec, b.TotalDurationSec)}".Trim() : $"{b.State}", b.Missing ? "missing" : "" }.Where(s => s.Length > 0));
+        string.Join(", ", new[] { b.Title, b.Author, b.Narrator is null ? "" : "narrated by " + b.Narrator, b.BookPositionSec > 0 ? $"{b.State} {PercentText.Of(b.BookPositionSec, b.TotalDurationSec)}".Trim() : $"{b.State}", b.Missing ? "missing" : "" }.Where(s => s.Length > 0));
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 

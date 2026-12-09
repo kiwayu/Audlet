@@ -1,0 +1,99 @@
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Audlet.Models;
+using Audlet.ViewModels;
+using Audlet.Views;
+
+namespace Audlet.Tests;
+
+// The narrator shows under the author, on the library card and on Now Playing, for a book whose tags name one.
+public class NarratorViewTests
+{
+    private static Book Make(TestApp app, string title, string? narrator) => new()
+    {
+        Id = app.Folder(title), Title = title, Author = "Frank Herbert", Narrator = narrator,
+        Files = [new AudioFile(app.Folder(title + ".wav"), 100, "01")],
+    };
+
+    // The lines of text an element shows.
+    private static List<string> Shown(DependencyObject root) =>
+        AppThread.Descendants(root).OfType<TextBlock>().Where(t => Visible(t, root)).Select(t => t.Text).ToList();
+
+    private static bool Visible(DependencyObject e, DependencyObject root)
+    {
+        for (; e != root && e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e is UIElement { Visibility: not Visibility.Visible }) return false;
+        return true;
+    }
+
+    private static FrameworkElement Card(FrameworkElement view, Book book) =>
+        AppThread.Descendants(view).OfType<ListEntry>().Single(e => e.DataContext == book);
+
+    [Fact]
+    public void ACardShowsTheNarratorUnderTheAuthorOnlyWhenThereIsOne() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var dune = Make(app, "Dune", "Scott Brick");
+        var messiah = Make(app, "Dune Messiah", null);
+        app.Store.Library.Books.AddRange([dune, messiah]);
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) };
+        AppThread.Layout(view, 1100, 700);
+
+        var lines = Shown(Card(view, dune));
+        Assert.Equal(lines.IndexOf("Frank Herbert") + 1, lines.IndexOf("Narrated by Scott Brick"));
+        Assert.DoesNotContain(Shown(Card(view, messiah)), l => l.Contains("Narrated"));
+        Assert.Equal("Dune, Frank Herbert, narrated by Scott Brick, New", UIElementAutomationPeer.CreatePeerForElement(Card(view, dune)).GetName());
+        Assert.Equal("Dune Messiah, Frank Herbert, New", UIElementAutomationPeer.CreatePeerForElement(Card(view, messiah)).GetName());
+        return Task.CompletedTask;
+    });
+
+    // Only the cards near the visible part of the list exist; the rest are as tall as a card of their kind. A card with a
+    // narrator line is taller, so with some of each, the rows scrolled past must still add up to where WrapPanel puts them.
+    [Fact]
+    public void CardsWithAndWithoutANarratorKeepTheirRowsWhenScrolled() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var books = Enumerable.Range(0, 60).Select(i => Make(app, $"Book {i:00}", i % 7 == 0 ? "Scott Brick" : null)).ToList();
+        app.Store.Library.Books.AddRange(books);
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) { Sort = SortMode.Title } };
+        AppThread.Layout(view, 1100, 700);
+        var scroller = AppThread.Descendants(view).OfType<ScrollViewer>().Single(s => s.VerticalScrollBarVisibility == ScrollBarVisibility.Auto);
+        scroller.ScrollToVerticalOffset(scroller.ScrollableHeight);
+        AppThread.Layout(view, 1100, 700);
+
+        var panel = AppThread.Descendants(view).OfType<CardPanel>().Single();
+        var cards = Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(panel)).Select(i => (FrameworkElement)VisualTreeHelper.GetChild(panel, i))
+            .Select(c => (Index: books.IndexOf((Book)c.DataContext), At: VisualTreeHelper.GetOffset(c), c.DesiredSize.Height)).ToList();
+        Assert.DoesNotContain(cards, c => c.Index < 10);   // the first rows were scrolled past and their cards removed
+        var height = cards.ToLookup(c => books[c.Index].Narrator is not null, c => c.Height).ToDictionary(g => g.Key, g => g.Distinct().Single());
+        Assert.True(height[true] > height[false]);
+        var columns = cards.Select(c => c.At.X).Distinct().Count();
+        double RowTop(int row) => Enumerable.Range(0, row).Sum(r => books.Skip(r * columns).Take(columns).Max(b => height[b.Narrator is not null]));
+        Assert.All(cards, c => Assert.Equal(RowTop(c.Index / columns), c.At.Y, 0.5));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public void NowPlayingShowsTheNarratorUnderTheAuthorOnlyWhenThereIsOne() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var dune = Make(app, "Dune", "Scott Brick");
+        var messiah = Make(app, "Dune Messiah", null);
+        app.Store.Library.Books.AddRange([dune, messiah]);
+        dune.Missing = messiah.Missing = true;   // no files to open: the view shows the book all the same
+
+        app.Main.Controller.LoadBook(dune, play: false);
+        var view = new NowPlayingView { DataContext = new NowPlayingViewModel(app.Main) };
+        AppThread.Layout(view, 1100, 720);
+        var lines = Shown(view);
+        Assert.Equal(lines.IndexOf("Frank Herbert") + 1, lines.IndexOf("Narrated by Scott Brick"));
+
+        app.Main.Controller.LoadBook(messiah, play: false);
+        AppThread.Layout(view, 1100, 720);
+        Assert.Contains("Frank Herbert", Shown(view));
+        Assert.DoesNotContain(Shown(view), l => l.Contains("Narrated"));
+        return Task.CompletedTask;
+    });
+}

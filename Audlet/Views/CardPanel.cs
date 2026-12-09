@@ -12,7 +12,7 @@ namespace Audlet.Views;
 public sealed class CardPanel : VirtualizingPanel
 {
     private readonly CardRows _rows = new();
-    private readonly double[] _kind = new double[2];   // a new card's height by its kind, see Kind
+    private readonly double[] _kind = new double[4];   // a new card's height by its kind, see Kind
     private ScrollViewer? _scroller;
     private double _slot;
 
@@ -67,7 +67,8 @@ public sealed class CardPanel : VirtualizingPanel
     }
 
     // Cards of one kind are equally tall. Bit 0: a started book's card also shows its progress bar (see the card template).
-    private static int Kind(object item) => item is Book { BookPositionSec: > 0 } ? 1 : 0;
+    // Bit 1: a book with a narrator also shows a line for it.
+    private static int Kind(object item) => item is Book b ? (b.BookPositionSec > 0 ? 1 : 0) | (b.Narrator is null ? 0 : 2) : 0;
 
     // Each item's card height. A card that exists is as tall as it measured: it shows its book as the book was when the
     // card was made, which may since have changed. Any other card will be made from its book as it is now, so it is as

@@ -23,6 +23,7 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 - One-click speed presets on the player bar
 - Chapter ticks on the seek bar with the chapter name on hover
 - Series detection from tags or folder names, "Dune 3 of 6" on the card, and the next book offered when one finishes
+- The narrator from the tags, under the author on the card and on Now Playing
 - Checks GitHub for a newer version on startup, downloads the installer in the app and verifies its size and checksum before starting it. The check, and the online cover lookup, can each be switched off in Settings
 - Back up the library, settings, statistics and covers to a zip and restore them later; a copy of the data files from each of the last seven days is kept automatically
 - Unhandled errors are written to `errors.log` in the data folder, which Settings can open
