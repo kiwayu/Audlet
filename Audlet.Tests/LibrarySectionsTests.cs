@@ -97,6 +97,26 @@ public class LibrarySectionsTests : IDisposable
         Assert.Equal(4, vm.Books.Count);
     }
 
+    // An empty list says so in one line: a search names what matched nothing, an empty queue says it is empty, and any
+    // other section says there is nothing here. A list with books says nothing.
+    [Fact]
+    public void AnEmptyListSaysWhyInOneLine()
+    {
+        var library = new LibraryViewModel(_main, Section.Library);
+        Assert.Null(library.EmptyText);
+        var raised = new List<string>();
+        library.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
+        library.Search = " zzz ";
+        Assert.Equal("No books match \"zzz\"", library.EmptyText);
+        Assert.Contains(nameof(library.EmptyText), raised);
+        Assert.Equal("No books match \"zzz\"", new LibraryViewModel(_main, Section.Queue) { Search = "zzz" }.EmptyText);
+
+        _store.Settings.Queue.Clear();
+        Assert.Equal("The queue is empty", new LibraryViewModel(_main, Section.Queue).EmptyText);
+        _store.Library.Books.RemoveAll(b => b.State == BookState.New);
+        Assert.Equal("No books here", new LibraryViewModel(_main, Section.New).EmptyText);
+    }
+
     [Fact]
     public void SearchMatchesTheNarratorToo()
     {

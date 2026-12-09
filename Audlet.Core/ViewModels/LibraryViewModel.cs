@@ -19,6 +19,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private SortMode _sort;
 
+    // The one line an empty list shows instead of a blank page; null while it lists books.
+    public string? EmptyText => Books.Count > 0 ? null
+        : !string.IsNullOrWhiteSpace(Search) ? $"No books match \"{Search.Trim()}\""
+        : _section == Section.Queue ? "The queue is empty" : "No books here";
+
     public LibraryViewModel(MainViewModel main, Section section)
     {
         _main = main; _section = section;
@@ -64,6 +69,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             };
         Books.Clear();
         foreach (var b in q) Books.Add(b);
+        OnPropertyChanged(nameof(EmptyText));
     }
 
     [RelayCommand] private void Open(Book b) { _main.Controller.LoadBook(b, play: true); _main.Section = Section.NowPlaying; }
