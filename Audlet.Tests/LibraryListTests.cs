@@ -92,6 +92,26 @@ public class LibraryListTests
         return Task.CompletedTask;
     });
 
+    // The list lays itself out again at every scroll step. In a library of more than about 10,600 entries, an array with
+    // one number for each is a large object, which only a full collection frees: a pass that changes no row makes none.
+    [Fact]
+    public void ALayoutPassOfALargeLibraryMakesNoArrayAsLongAsTheLibrary() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        app.Store.Library.Books.AddRange(Enumerable.Range(0, 11_000).Select(i => Make(app, $"Book {i:00000}", $"Author {i / 8:0000}")));
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) { Sort = SortMode.Title, GroupBy = GroupMode.Author, ListView = true } };
+        AppThread.Layout(view, 900, 700);
+        var panel = AppThread.Descendants(view).OfType<CardPanel>().Single(p => Shown(p, view));
+
+        panel.InvalidateMeasure();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        panel.UpdateLayout();
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(allocated < 85_000, $"a layout pass allocated {allocated} bytes");
+        return Task.CompletedTask;
+    });
+
     // The view is laid out once before its bindings arrive, as the window does at start: then it makes neither cards nor
     // rows, rather than the cards of a pane that is about to be hidden.
     [Fact]

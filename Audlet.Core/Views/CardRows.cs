@@ -9,6 +9,7 @@ public sealed class CardRows
     private double[] _top = [0];     // per row, then the total
     private int[] _first = [0];      // per row its first item, then the item count
     private int[] _row = [];         // per item
+    private readonly List<int> _starts = [];   // the rows' first items while Reset counts them
 
     public int Columns { get; private set; }
     public int Count => _height.Length;
@@ -19,24 +20,30 @@ public sealed class CardRows
 
     // heights[i]: the height of the i-th item; spans(i): whether it takes a whole row. Cards fill rows of `columns`, and
     // the cards after an item that spans start a new row.
+    // The arrays are kept while their length stays: the list is laid out at every scroll step, and from about 10,600 items
+    // a new array of them would be a large object, which only a full collection frees.
     public void Reset(IReadOnlyList<double> heights, int columns, Func<int, bool>? spans = null)
     {
         Columns = columns;
-        var first = new List<int>();
-        _row = new int[heights.Count];
+        _starts.Clear();
+        _row = Sized(_row, heights.Count);
         for (var i = 0; i < heights.Count; i++)
         {
             var wide = spans?.Invoke(i) == true;
-            if (first.Count == 0 || wide || i - first[^1] == columns || spans?.Invoke(first[^1]) == true) first.Add(i);
-            _row[i] = first.Count - 1;
+            if (_starts.Count == 0 || wide || i - _starts[^1] == columns || spans?.Invoke(_starts[^1]) == true) _starts.Add(i);
+            _row[i] = _starts.Count - 1;
         }
-        first.Add(heights.Count);
-        _first = [.. first];
-        _height = new double[_first.Length - 1];
+        _starts.Add(heights.Count);
+        _first = Sized(_first, _starts.Count);
+        _starts.CopyTo(_first);
+        _height = Sized(_height, _first.Length - 1);
+        Array.Clear(_height);
         for (var i = 0; i < heights.Count; i++) _height[_row[i]] = Math.Max(_height[_row[i]], heights[i]);
-        _top = new double[_first.Length];
+        _top = Sized(_top, _first.Length);   // _top[0] stays 0
         for (var r = 0; r < Count; r++) _top[r + 1] = _top[r] + _height[r];
     }
+
+    private static T[] Sized<T>(T[] array, int length) => array.Length == length ? array : new T[length];
 
     public double Height(int row) => _height[row];
     public double Top(int row) => _top[row];

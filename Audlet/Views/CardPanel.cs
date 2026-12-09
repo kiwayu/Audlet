@@ -19,6 +19,7 @@ public sealed class CardPanel : VirtualizingPanel
     private readonly CardRows _rows = new();
     private readonly double[] _newHeight = new double[2];   // a new book's and a new heading's height: each kind has one layout (see their templates)
     private bool[] _heading = [];   // per item, read again when the items change rather than at every scroll
+    private double[] _heights = [];   // per item, kept from one layout to the next as CardRows keeps its arrays
     private ScrollViewer? _scroller;
     private double _slot;
 
@@ -88,7 +89,8 @@ public sealed class CardPanel : VirtualizingPanel
     // of its kind, measured once on one made for that.
     private double[] Heights(int count, Size constraint)
     {
-        var heights = new double[count];
+        if (_heights.Length == count) Array.Clear(_heights); else _heights = new double[count];
+        var heights = _heights;
         var generator = ItemContainerGenerator;
         for (var c = 0; c < InternalChildren.Count; c++)
             if (generator.IndexFromGeneratorPosition(new GeneratorPosition(c, 0)) is >= 0 and var item) heights[item] = InternalChildren[c].DesiredSize.Height;
