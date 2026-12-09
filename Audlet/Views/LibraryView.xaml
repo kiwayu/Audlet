@@ -172,9 +172,24 @@
                                         <Image Source="{Binding CoverPath, Converter={StaticResource Cover}}" Stretch="UniformToFill" />
                                     </Border>
                                     <TextBlock Grid.Column="1" Grid.ColumnSpan="4" AutomationProperties.AutomationId="CardTitle" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Title}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Author}" Style="{StaticResource CardLine}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                                    <!-- The folder where the tags name no author, as on the card. -->
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center">
+                                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CardLine}"><Setter Property="Text" Value="{Binding Author}" /><Style.Triggers><DataTrigger Binding="{Binding Author}" Value=""><Setter Property="Text" Value="{Binding Breadcrumb}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Narrator, StringFormat=Narrated by {0}}" Style="{StaticResource CardLine}" Visibility="{Binding Narrator, Converter={StaticResource NotNull}}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                                    <!-- The state, as on the card's badge, where a book being listened to shows its progress. -->
+                                    <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding State}" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" VerticalAlignment="Center">
+                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers>
+                                            <DataTrigger Binding="{Binding BookPositionSec}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="New"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="Finished"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </Style.Triggers></Style></TextBlock.Style>
+                                    </TextBlock>
                                     <DockPanel Grid.Row="1" Grid.Column="3" Margin="0,0,16,0">
+                                        <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers>
+                                            <DataTrigger Binding="{Binding State}" Value="New"><Setter Property="Visibility" Value="Hidden" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="Finished"><Setter Property="Visibility" Value="Hidden" /></DataTrigger>
+                                        </Style.Triggers></Style></DockPanel.Style>
                                         <TextBlock DockPanel.Dock="Right" Width="36" TextAlignment="Right" FontSize="12" Foreground="{DynamicResource GlassMutedBrush}" VerticalAlignment="Center" Visibility="{Binding BookPositionSec, Converter={StaticResource Started}}">
                                             <TextBlock.Text><MultiBinding Converter="{StaticResource PercentText}" Mode="OneWay"><Binding Path="BookPositionSec" /><Binding Path="TotalDurationSec" /></MultiBinding></TextBlock.Text>
                                         </TextBlock>

@@ -65,6 +65,33 @@ public class LibraryListTests
         return Task.CompletedTask;
     });
 
+    // A row says what a card says: where the progress bar is not, the book's state, as on the card's badge; and the
+    // folder where the tags name no author, as the card's lines do.
+    [Fact]
+    public void ARowShowsTheStateAndTheFolderWhereACardDoes() => AppThread.Run(() =>
+    {
+        using var app = new TestApp();
+        var dune = Make(app, "Dune", "Frank Herbert", position: 50);
+        var emma = Make(app, "Emma", "Jane Austen");
+        var done = Make(app, "Persuasion", "Jane Austen", position: 30);
+        done.State = BookState.Finished;   // marked finished part way through
+        var untagged = Make(app, "Untagged", "");
+        (untagged.Breadcrumb, emma.Breadcrumb) = ("Unsorted", "Classics");
+        app.Store.Library.Books.AddRange([dune, emma, done, untagged]);
+        var view = new LibraryView { DataContext = new LibraryViewModel(app.Main, Section.Library) { Sort = SortMode.Title, ListView = true } };
+        AppThread.Layout(view, 900, 700);
+
+        List<string> Texts(Book b) { var row = Entry(view, b); return AppThread.Descendants(row).OfType<TextBlock>().Where(t => Shown(t, row)).Select(t => t.Text).ToList(); }
+        bool Bar(Book b) { var row = Entry(view, b); return AppThread.Descendants(row).OfType<ProgressBar>().Any(p => Shown(p, row)); }
+        Assert.Equal((true, false), (Bar(dune), Texts(dune).Contains("Started")));
+        Assert.Equal((false, true), (Bar(emma), Texts(emma).Contains("New")));
+        Assert.Equal((false, true), (Bar(done), Texts(done).Contains("Finished")));
+        Assert.Contains("Unsorted", Texts(untagged));
+        Assert.DoesNotContain("Classics", Texts(emma));
+        Assert.Equal(Line(Entry(view, emma), "Jane Austen").TranslatePoint(default, Entry(view, emma)).X, Line(Entry(view, untagged), "Unsorted").TranslatePoint(default, Entry(view, untagged)).X);
+        return Task.CompletedTask;
+    });
+
     // The view is laid out once before its bindings arrive, as the window does at start: then it makes neither cards nor
     // rows, rather than the cards of a pane that is about to be hidden.
     [Fact]
