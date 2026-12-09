@@ -38,7 +38,20 @@ public class BookGroupsTests
     [InlineData("Douglas Preston & Lincoln Child", "Preston, Douglas")]
     [InlineData("Douglas Preston, Lincoln Child", "Preston, Douglas")]
     [InlineData("Homer", "Homer")]
+    [InlineData("Voltaire", "Voltaire")]
     [InlineData("村上春樹", "村上春樹")]
+    // An initial written last is a given name, not a surname; a lone letter without a full stop is a name of its own.
+    [InlineData("Ada Dalton B.", "Dalton, Ada")]
+    [InlineData("Ada Dalton B. Jr.", "Dalton, Ada")]
+    [InlineData("J. R. R. Tolkien", "Tolkien, J. R. R.")]
+    [InlineData("Malcolm X", "X, Malcolm")]
+    [InlineData("Sammy Davis Jr", "Davis, Sammy")]
+    [InlineData("Davis Love III", "Love, Davis")]
+    [InlineData("Kurt Vonnegut, Jr.", "Vonnegut, Kurt")]
+    [InlineData("Ludwig van Beethoven", "van Beethoven, Ludwig")]
+    [InlineData("Wernher von Braun", "von Braun, Wernher")]
+    [InlineData("Jean de La Fontaine", "de La Fontaine, Jean")]
+    [InlineData("Charles le Brun", "le Brun, Charles")]
     public void APersonIsLookedUpBySurname(string name, string filed) => Assert.Equal(filed, BookGroups.FilingName(name, GroupMode.Narrator));
 
     [Theory]

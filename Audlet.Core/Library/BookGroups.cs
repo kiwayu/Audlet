@@ -43,7 +43,8 @@ public static class BookGroups
             person = person[..comma].Trim();
         }
         var words = person.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-        while (words.Count > 1 && Suffixes.Contains(words[^1])) words.RemoveAt(words.Count - 1);
+        // A suffix, or an initial written last ("Ada Dalton B."), is not the surname; a lone letter is, as in "Malcolm X".
+        while (words.Count > 1 && (Suffixes.Contains(words[^1]) || words[^1] is [var initial, '.'] && char.IsLetter(initial))) words.RemoveAt(words.Count - 1);
         if (words.Count <= 1) return string.Join(' ', words);
         var surname = words.Count - 1;
         while (surname > 1 && Particles.Contains(words[surname - 1], StringComparer.OrdinalIgnoreCase)) surname--;
