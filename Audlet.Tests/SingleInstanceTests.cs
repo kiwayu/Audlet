@@ -161,8 +161,10 @@ public class SingleInstanceTests
     {
         var name = "Audlet-test-" + Guid.NewGuid().ToString("N");
         var me = WindowsIdentity.GetCurrent().User!;
+        // A build machine runs its tests as administrator, where both are allowed and there is nothing to show.
+        if (new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) return;
 
-        var posed = Assert.Throws<IOException>(() => NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, SingleInstance.Security(me, elevated: true)));
+        var posed =Assert.Throws<IOException>(() => NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, SingleInstance.Security(me, elevated: true)));
         Assert.Equal(unchecked((int)0x8007051B), posed.HResult);   // this security ID may not be assigned as the owner
 
         var adminsOnly = SingleInstance.Security(me, elevated: true);
