@@ -133,14 +133,18 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task AddDroppedAsync(IEnumerable<string> paths)
     {
         var added = 0;
-        foreach (var path in paths)
+        var dropped = paths.ToList();
+        // Away from the window: a share that is offline takes its timeout, 20 s and more, to say a path is not there.
+        var kinds = await Task.Run(() => dropped.Select(p => (Folder: Directory.Exists(p), File: AudioExtensions.IsAudio(p) && File.Exists(p))).ToList());
+        for (var i = 0; i < dropped.Count; i++)
         {
-            if (Directory.Exists(path))
+            var path = dropped[i];
+            if (kinds[i].Folder)
             {
                 if (Store.Settings.RootFolders.Contains(path, StringComparer.OrdinalIgnoreCase)) continue;
                 Store.Settings.RootFolders.Add(path); added++;
             }
-            else if (File.Exists(path) && AudioExtensions.IsAudio(path))
+            else if (kinds[i].File)
             {
                 if (Store.Settings.LooseFiles.Contains(path, StringComparer.OrdinalIgnoreCase)) continue;
                 Store.Settings.LooseFiles.Add(path); added++;
