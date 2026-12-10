@@ -62,7 +62,8 @@ public partial class App : Application
         store.Load();
         _store = store;
         try { Backup.Daily(AppPaths.Root, DateTime.Today, store.Settings.BackupFolder); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "backup", ex); }
-        try { startup.Heal(); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "startup", ex); }
+        // Away from the window: where the entry names an exe on a share that is offline, the disk takes its timeout to say so.
+        _ = Task.Run(() => { try { startup.Heal(); } catch (Exception ex) { ErrorLog.Write(AppPaths.Root, "startup", ex); } });
         UpdateChecker.DeleteDownloads(AppPaths.Root);
         ThemeService.Start(() => store.Settings.Theme);
         var player = new BassPlayer();
