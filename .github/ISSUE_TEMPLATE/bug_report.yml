@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in Audlet does not work as it should.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Audlet version
+      description: Shown beside Audlet in Windows Settings > Apps > Installed apps.
+      placeholder: "1.4.0"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The steps that lead to the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. If Audlet showed an error, attach errors.log. Open folder in Settings shows where it is.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
