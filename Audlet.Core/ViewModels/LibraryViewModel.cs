@@ -27,6 +27,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     // The one line an empty list shows instead of a blank page; null while it lists books.
     public string? EmptyText => Books.Count > 0 ? null
         : !string.IsNullOrWhiteSpace(Search) ? $"No books match \"{Search.Trim()}\""
+        : _main.Store.Library.Books.Count == 0 ? "Drop a folder of audiobooks on this window, or add one with Browse in Settings"
         : _section == Section.Queue ? "The queue is empty" : "No books here";
 
     public LibraryViewModel(MainViewModel main, Section section)

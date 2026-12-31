@@ -118,6 +118,16 @@ public class LibrarySectionsTests : IDisposable
     }
 
     [Fact]
+    public void AnEmptyLibraryTellsANewListenerHowToAddBooks()
+    {
+        _store.Library.Books.Clear();
+        const string hint = "Drop a folder of audiobooks on this window, or add one with Browse in Settings";
+        Assert.Equal(hint, new LibraryViewModel(_main, Section.Library).EmptyText);
+        Assert.Equal(hint, new LibraryViewModel(_main, Section.Queue).EmptyText);
+        Assert.Equal("No books match \"x\"", new LibraryViewModel(_main, Section.Library) { Search = "x" }.EmptyText);
+    }
+
+    [Fact]
     public void SearchMatchesTheNarratorToo()
     {
         _store.Library.Books.Single(b => b.Title == "Gamma").Narrator = "Scott Brick";
