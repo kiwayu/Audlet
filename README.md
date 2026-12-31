@@ -8,6 +8,14 @@ A desktop audiobook player for Windows 11 with a frosted-glass interface. Point 
 
 Audlet runs on 64-bit Windows 11 and needs no .NET install. The installer is per user, needs no administrator rights, and is not code-signed. Each release lists its SHA-256 checksum.
 
+## Getting started
+
+1. Download `Audlet-Setup-<version>.exe` from the [latest release](https://github.com/kiwayu/Audlet/releases/latest) and run it.
+2. If Windows shows **Windows protected your PC**, select **More info**, then **Run anyway**. Windows shows this for installers that are not code-signed.
+3. Start Audlet and drop the folder that holds your audiobooks on its window. You can also add the folder with **Browse** in Settings.
+
+Each folder of audio files becomes a book, and so does each M4B file. Audlet remembers your place in every book, and checks for new versions when it starts.
+
 ## Features
 
 - Builds a library from your folders, with series, narrators, covers, and a queue.
