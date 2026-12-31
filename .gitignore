@@ -4,5 +4,6 @@ obj/
 *.user
 *.apk
 docs/plans/
+docs/specs/
 lib/bass/
 dist/
